@@ -2127,3 +2127,15 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
   animation: ys-fade 0.22s ease-out;
 }
 .ys-twin.hidden { display: none; }
+
+/* LineUp network: Add a network by hand. */
+.ln-add { margin: 14px 0 4px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--subtle-bg); }
+.ln-add h3 { margin: 0 0 10px; font-size: 0.95rem; }
+.ln-add-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto; gap: 10px; align-items: end; }
+.ln-add-grid label { min-width: 0; font-size: 0.8rem; }
+.ln-add-grid input, .ln-add-grid select { width: 100%; min-width: 0; min-height: 40px; }
+.ln-add-grid button { min-height: 40px; padding: 0 22px; }
+#lnAddMsg:empty { display: none; }
+@media (max-width: 760px) {
+  .ln-add-grid { grid-template-columns: minmax(0, 1fr); }
+}

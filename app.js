@@ -2391,13 +2391,14 @@ const lnDate = ms => new Date(ms).toLocaleDateString("en-US", { month: "short", 
 let lnBusy = false;
 let lnDays = 30; // how long "temporary" is (the function says)
 
-async function lineupNetwork(action = "status", extra = {}) {
+// `how.manual`: added by hand with Add a network (logged and reported as such).
+async function lineupNetwork(action = "status", extra = {}, how = {}) {
   const panel = el("lineupNetworkPanel");
   const owner = !localOnly && role === "owner";
   panel.classList.toggle("hidden", !owner);
   if (!owner || lnBusy) return;
   lnBusy = true;
-  ["lnAllowBtn", "lnRemoveBtn", "lnRefreshBtn"].forEach(id => { el(id).disabled = true; });
+  ["lnAllowBtn", "lnRemoveBtn", "lnRefreshBtn", "lnAddBtn"].forEach(id => { el(id).disabled = true; });
   try {
     const r = await CloudSync.callFunction("lineupNetwork", { action, ...extra });
     const mine = r.temporary.find(t => t.mine);
@@ -2436,20 +2437,72 @@ async function lineupNetwork(action = "status", extra = {}) {
       const until = r.temporary.find(t => t.ip === extra.ip && t.listed)?.until;
       const ok = extra.days ? !!until : permanent.some(p => p.ip === extra.ip);
       if (!ok) throw new Error("The server's lineupNetwork function needs updating (deploy the functions again).");
-      logActivity("Changed a LineUp network", `${extra.ip}: ${extra.days ? `until ${lnDate(until)}` : "until removed"}`);
-      showMsg("lnMsg", `${extra.ip} is allowed ${extra.days ? `until ${lnDate(until)}` : "until removed"}.`);
+      const howLong = extra.days ? `until ${lnDate(until)}` : "until removed";
+      if (how.manual) {
+        logActivity("Allowed LineUp from a network", `${extra.ip} (${extra.label || "no name"}), ${howLong}, added by hand`);
+        showMsg("lnMsg", "");
+        showMsg("lnAddMsg", `${extra.ip} is on the list ${howLong}.`);
+        el("lnAddForm").reset();
+      } else {
+        logActivity("Changed a LineUp network", `${extra.ip}: ${howLong}`);
+        showMsg("lnMsg", `${extra.ip} is allowed ${howLong}.`);
+      }
     } else {
       showMsg("lnMsg", "");
     }
   } catch (err) {
-    el("lnStatus").textContent = "Couldn't check this network.";
-    showMsg("lnMsg", `${err.message}`, false);
+    if (how.manual) {
+      showMsg("lnAddMsg", `Couldn't add ${extra.ip}: ${err.message}`, false);
+    } else {
+      el("lnStatus").textContent = "Couldn't check this network.";
+      showMsg("lnMsg", `${err.message}`, false);
+    }
   } finally {
     lnBusy = false;
-    ["lnAllowBtn", "lnRemoveBtn", "lnRefreshBtn"].forEach(id => { el(id).disabled = false; });
+    ["lnAllowBtn", "lnRemoveBtn", "lnRefreshBtn", "lnAddBtn"].forEach(id => { el(id).disabled = false; });
   }
 }
 el("lnAllowBtn").addEventListener("click", () => lineupNetwork("allow"));
+
+// An IP address (IPv4 or IPv6) or a range like 198.51.100.0/24, as the
+// lineupNetwork function accepts them.
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+function isIPv6(address) {
+  if (!/^[0-9a-f:.]+$/i.test(address) || !address.includes(":")) return false;
+  try {
+    new URL(`http://[${address}]/`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function validNetwork(entry) {
+  const [address, prefix, extra] = entry.split("/");
+  if (extra !== undefined || !address) return false;
+  const max = IPV4.test(address) ? 32 : isIPv6(address) ? 128 : 0;
+  if (prefix === undefined) return max > 0;
+  return max > 0 && /^\d{1,3}$/.test(prefix) && Number(prefix) <= max;
+}
+el("lnAddForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const ip = el("lnAddIp").value.trim().replace(/\s+/g, "");
+  const label = el("lnAddName").value.trim();
+  const days = Number(el("lnAddDays").value);
+  if (!ip) {
+    showMsg("lnAddMsg", "Type an IP address or range.", false);
+    el("lnAddIp").focus();
+    return;
+  }
+  if (!validNetwork(ip)) {
+    showMsg("lnAddMsg", `"${ip}" isn't an IP address or range (like 76.175.97.228 or 198.51.100.0/24).`, false);
+    el("lnAddIp").select();
+    return;
+  }
+  const listed = [...el("lnTableBody").querySelectorAll("tr td:first-child")].some(td => td.textContent.trim() === ip);
+  if (listed && !confirm(`${ip} is already on the list. Replace it with this name and time?`)) return;
+  showMsg("lnAddMsg", `Adding ${ip}…`);
+  lineupNetwork("allowIp", { ip, label, ...(days ? { days } : {}) }, { manual: true });
+});
 el("lnRemoveBtn").addEventListener("click", () => lineupNetwork("remove"));
 el("lnRefreshBtn").addEventListener("click", () => lineupNetwork("status"));
 el("lnTableBody").addEventListener("click", e => {

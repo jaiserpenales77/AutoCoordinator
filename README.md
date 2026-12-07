@@ -435,7 +435,13 @@ explained under it), **Leads** (Leads & Usernames) and, for Owners only,
   days from now), each temporary one **Make permanent** (its name kept),
   and every one **Remove** (after a confirmation). An Owner's home network
   is kept apart: pressing **Allow LineUp from this network** again only
-  replaces that one. The list is kept by JDE Sched's `lineupNetwork` Cloud
+  replaces that one. **Add a network** puts any network on the list by
+  hand: an IP address (IPv4 or IPv6) or a range like 198.51.100.0/24, an
+  optional name (else "Added by" the Owner), and how long: until removed, 7
+  or 30 or 90 days, or a year. A typo is caught before anything is sent (the
+  same rules the function uses), one already listed asks before it's
+  replaced, and each one added is logged in the Activity Log ("added by
+  hand"). The list is kept by JDE Sched's `lineupNetwork` Cloud
   Function in `jde-sched-access/network` (see JDE Sched's
   `docs/NETWORK_ACCESS_PLAN.md`). Logged in the Activity Log.
 - **Account Types** — what each type can use.

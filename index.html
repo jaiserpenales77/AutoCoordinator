@@ -599,7 +599,7 @@
 
   <section class="panel lineup-network-panel hidden tab-off" id="lineupNetworkPanel" data-admin-panel="network">
     <h2>LineUp: Network Access</h2>
-    <p class="muted">LineUp only opens from the company's network and the networks allowed here (when the check is on). When LineUp says your home network isn't on the list, press <strong>Allow LineUp from this network</strong> from home: it's allowed for 30 days, and pressing it again replaces your last one. Networks allowed from the Activity Log, and those set in the Firebase console, are listed here too: each can be made temporary (30 days) or permanent, or removed. Only Owners see this.</p>
+    <p class="muted">LineUp only opens from the company's network and the networks allowed here (when the check is on). When LineUp says your home network isn't on the list, press <strong>Allow LineUp from this network</strong> from home: it's allowed for 30 days, and pressing it again replaces your last one. Networks allowed from the Activity Log, and those set in the Firebase console, are listed here too: each can be made temporary (30 days) or permanent, or removed. <strong>Add a network</strong> puts any IP address or range on the list by hand. Only Owners see this.</p>
     <p id="lnStatus" class="ln-status" role="status">Checking this network…</p>
     <div class="actions">
       <button type="button" class="primary" id="lnAllowBtn">Allow LineUp from this network</button>
@@ -607,6 +607,28 @@
       <button type="button" id="lnRefreshBtn">Check again</button>
     </div>
     <p id="lnMsg" class="form-msg"></p>
+    <form id="lnAddForm" class="ln-add" autocomplete="off" novalidate>
+      <h3>Add a network</h3>
+      <div class="ln-add-grid">
+        <label>IP address or range
+          <input type="text" id="lnAddIp" placeholder="e.g. 76.175.97.228 or 198.51.100.0/24" spellcheck="false" autocapitalize="none" inputmode="url" required>
+        </label>
+        <label>Name
+          <input type="text" id="lnAddName" maxlength="60" placeholder="e.g. Plant - packaging office">
+        </label>
+        <label>How long
+          <select id="lnAddDays">
+            <option value="0">Until removed</option>
+            <option value="7">7 days</option>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+            <option value="365">1 year</option>
+          </select>
+        </label>
+        <button type="submit" class="primary" id="lnAddBtn">Add</button>
+      </div>
+      <p id="lnAddMsg" class="form-msg" role="status"></p>
+    </form>
     <div class="table-scroll stored-table">
       <table>
         <thead><tr><th>Network</th><th>For</th><th>Until</th><th></th></tr></thead>
