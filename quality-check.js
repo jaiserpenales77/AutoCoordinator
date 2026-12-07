@@ -23,8 +23,11 @@ const QualityCheck = (() => {
     qtyCompleted: "Qty Completed", retains: "Retains", donations: "Donations", stability: "Stability",
     fillRate: "Count", bulkIssued: "Issued", bulkRejected: "Rejected", bulkReturned: "Returned",
     pieceWt: "Piece Wt", scrap1: "Pkg Scrap #1", scrap2: "Pkg Scrap #2", scrap3: "Pkg Scrap #3",
-    mfgScrap: "Mfg Scrap", videoJetCount: "VideoJet Count", palletLayers: "Layers", palletBoxes: "Boxes"
+    mfgScrap: "Mfg Scrap", videoJetCount: "VideoJet Count", palletLayers: "Layers", palletBoxes: "Boxes",
+    twinPack: "Twin pack"
   };
+  // Words in a JDE item description that mean a twin pack.
+  const TWIN_WORDS = /\bTWIN\b|TWIN\s*-?\s*PA?C?K|\b2\s*-?\s*PA?C?K\b|\b2\s*-?\s*PK\b|\b2\s*X\s*\d/i;
 
   // ctx: { data, results, facts, storedCount(item), storedPieceWt(item),
   //        saved: [{ id, woNumber, dateCreated }], editingId, dirty, today, compute(data) }
@@ -106,6 +109,27 @@ const QualityCheck = (() => {
         "Import the WO Close-out, Pallet Transfers and Charge Report PDFs to cross-check WO, FG, bulk, bottles and issued bulk.");
     }
 
+    // --- Twin pack ------------------------------------------------------------
+    const twin = data.twinPack === "yes";
+    const twinHint = facts?.descriptions?.find(d => TWIN_WORDS.test(d));
+    if (twinHint && !twin) {
+      add("warn", "twinPack", "This looks like a twin pack",
+        `The reports describe it as "${twinHint}". Twin packs double Total Packed and halve the Count.`,
+        { field: "twinPack", value: "yes", label: "Mark as twin pack" });
+    }
+    if (twin) {
+      const c = num(data.fillRate);
+      if (c !== null && Number.isInteger(c) && c % 2 !== 0) {
+        add("warn", "fillRate", "Count doesn't halve evenly",
+          `Twin pack: ${fmt(c)} ÷ 2 is ${fmt(c / 2)}. Check the Count is for the twin pack (both bottles).`);
+      }
+      if (facts?.descriptions?.length && !twinHint) {
+        add("info", "twinPack", "Marked as a twin pack",
+          `The reports don't say twin pack ("${facts.descriptions[0]}"). Fine if it is one; otherwise turn Twin pack off.`,
+          { field: "twinPack", value: "", label: "Turn Twin pack off" });
+      }
+    }
+
     // --- Against Stored Data -------------------------------------------------
     const fg = norm(data.fgItem);
     const count = num(data.fillRate);
@@ -138,11 +162,11 @@ const QualityCheck = (() => {
     if (count !== null && (!Number.isInteger(count) || count > 2000 || count < 1)) {
       add("warn", "fillRate", "Count looks unusual", `${fmt(count)} per bottle. Check the label claim.`);
     }
-    const qty = num(data.qtyCompleted) ?? 0;
+    const qty = (num(data.qtyCompleted) ?? 0) * (twin ? 2 : 1);
     const extras = ["retains", "donations", "stability"].map(id => [id, num(data[id]) ?? 0]);
     extras.forEach(([id, v]) => {
       if (qty > 0 && v > Math.max(50, qty * 0.05)) {
-        add("warn", id, `${LABELS[id]} looks high`, `${fmt(v)} bottles is ${fmt(Math.round(v / qty * 1000) / 10)}% of Qty Completed. Check it isn't the wrong box or an extra digit.`);
+        add("warn", id, `${LABELS[id]} looks high`, `${fmt(v)} bottles is ${fmt(Math.round(v / qty * 1000) / 10)}% of ${twin ? "Total Packed" : "Qty Completed"}. Check it isn't the wrong box or an extra digit.`);
       }
     });
     if (pw !== null && (pw < 50 || pw > 5000)) {
@@ -216,10 +240,10 @@ const QualityCheck = (() => {
     if (wo && !/^\d{6,8}$/.test(wo)) {
       add("warn", "woNumber", "WO # looks unusual", `"${data.woNumber.trim()}": work orders are usually 7 digits.`);
     }
-    const twin = wo && ctx.saved.find(s => s.id !== ctx.editingId && norm(s.woNumber) === wo);
-    if (twin) {
+    const sameWo = wo && ctx.saved.find(s => s.id !== ctx.editingId && norm(s.woNumber) === wo);
+    if (sameWo) {
       add("warn", "woNumber", "This WO already has a saved sheet",
-        `WO ${data.woNumber.trim()} was saved${twin.dateCreated ? ` on ${twin.dateCreated}` : ""}. Open it from Saved sheets instead of making a second one, unless that's intended.`);
+        `WO ${data.woNumber.trim()} was saved${sameWo.dateCreated ? ` on ${sameWo.dateCreated}` : ""}. Open it from Saved sheets instead of making a second one, unless that's intended.`);
     }
     if (ctx.dirty) add("info", null, "Not saved yet", "Save the sheet so it's in Saved sheets and the database.");
 

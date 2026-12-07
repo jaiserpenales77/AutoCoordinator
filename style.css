@@ -2081,3 +2081,49 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
   animation: qc-spin 0.7s linear infinite;
 }
 @keyframes qc-spin { to { transform: rotate(360deg); } }
+
+/* Twin pack: a switch on the Work order card; when on, ×2 / ÷2 tags on Qty
+   Completed and Count and a line saying what the sheet uses. */
+.ys-grid > label.twin-toggle, .twin-toggle { display: flex; flex-direction: row; align-items: center; gap: 12px; margin-top: 2px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; cursor: pointer; }
+.twin-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.twin-toggle small { display: block; margin-top: 2px; color: var(--muted); font-size: 0.78rem; }
+.twin-toggle strong { color: var(--text); font-size: 0.9rem; }
+.twin-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.2s;
+}
+.twin-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.twin-toggle input:checked + .twin-switch { background: var(--accent-fill); }
+.twin-toggle input:checked + .twin-switch::after { transform: translateX(18px); }
+.twin-toggle input:focus-visible + .twin-switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.twin-toggle:has(input:checked) { border-style: solid; border-color: var(--accent-soft-border); background: var(--accent-soft); }
+.lbl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lbl-row small { margin-left: 0; }
+.twin-tag { display: none; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: var(--accent-fill); color: #fff; font-size: 0.8rem; font-weight: 800; line-height: 1.3; vertical-align: 1px; }
+#sheetTab.twin .twin-tag { display: inline-block; }
+.ys-twin {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.88rem;
+  animation: ys-fade 0.22s ease-out;
+}
+.ys-twin.hidden { display: none; }

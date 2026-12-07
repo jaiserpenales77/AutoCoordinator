@@ -67,6 +67,20 @@ multiple work orders, alongside fillable, printable copies of the paper forms
   marks a Count or Piece Wt filled from Stored Data, and **JDE** a value filled
   by an import, until it's changed by hand. When the yield is out of range an
   **Out of range** card asks for the VideoJet Count and the partial pallet.
+- **Twin pack** switch on the Work order card, for twin pack work orders.
+  JDE counts twin packs, so when it's on the sheet doubles Total Packed (Qty
+  Completed) and halves the Count. The boxes keep the numbers as JDE and
+  Stored Data have them (e.g. Qty Completed 5,925 and Count 360); ×2 and ÷2
+  tags appear on them and a line under the bottles shows what the sheet uses
+  ("Total Packed 5,925 × 2 = 11,850 · Count 360 ÷ 2 = 180"). The yield, the
+  pink card, the summary lines, the printout, Total produced and the saved
+  list all use the adjusted numbers. Retains, Donations and Stability are
+  bottles and aren't doubled. The setting is saved with the sheet (and the
+  draft), shows as "Twin pack" in the toolbar chip and the Saved sheets list,
+  is a `twinPack` column ("yes") in the CSV, and **New** turns it off. The
+  quality check suggests turning it on when a report's item description says
+  twin pack (TWIN, 2PK, 2-PACK, 2 X …), notes when it's on but the reports
+  don't say so, and warns when the Count doesn't halve evenly.
 - **Enter** moves to the next box (it no longer saves the sheet), and phones
   and tablets show the number keypad for number boxes.
 - **Results** on the right: the **Final Yield** in large green or red figures

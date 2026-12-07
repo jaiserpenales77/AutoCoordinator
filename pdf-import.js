@@ -373,6 +373,7 @@ const PdfImport = (() => {
     const facts = {
       woNumber: wos[0] ?? null,
       fgItems: fgs,
+      descriptions: [...new Set(reports.map(r => r.description).filter(Boolean))],
       pallet: pallet ? { file: pallet.file.name, fgItem: pallet.fgItem ?? null, totalPackaged: pallet.totalPackaged } : null,
       closeout: closeout ? {
         file: closeout.file.name, fgItem: closeout.fgItem ?? null, bulkItem: closeout.bulkItem ?? null,

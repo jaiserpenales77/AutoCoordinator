@@ -49,8 +49,22 @@ const fields = [
   "qtyCompleted", "retains", "donations", "stability", "totalPackaged",
   "fillRate", "bulkRejected", "bulkReturned", "bulkIssued",
   "pieceWt", "tareWeight", "scrap1", "scrap2", "scrap3", "mfgScrap",
-  "videoJetCount", "palletLayers", "palletBoxes"
+  "videoJetCount", "palletLayers", "palletBoxes", "twinPack"
 ];
+
+// Twin pack work orders: JDE counts twin packs, so the sheet doubles Total
+// Packed (Qty Completed) and halves the Count. The boxes keep the numbers as
+// JDE and Stored Data have them (so the quality check can compare them);
+// everything worked out or printed uses these adjusted values.
+const isTwin = data => data.twinPack === "yes";
+function sheetValues(data) {
+  if (!isTwin(data)) return data;
+  const scaled = (v, f) => {
+    const t = String(v ?? "").trim();
+    return t === "" || !Number.isFinite(Number(t)) ? t : String(Number((Number(t) * f).toPrecision(15)));
+  };
+  return { ...data, qtyCompleted: scaled(data.qtyCompleted, 2), fillRate: scaled(data.fillRate, 0.5) };
+}
 
 // The yield sheet won't print until these are filled in (0 counts as filled).
 const REQUIRED_FOR_PRINT = [
@@ -92,7 +106,7 @@ function withBottleBreakdown(data) {
 
 // Mirrors the PK030 formulas; `error` is set where Excel would show #DIV/0!.
 function computeResults(input) {
-  const data = withBottleBreakdown(input);
+  const data = withBottleBreakdown(sheetValues(input));
   const totalPackaged = toNum(data.qtyCompleted) + toNum(data.retains)
     + toNum(data.donations) + toNum(data.stability);
   const fillRate = toNum(data.fillRate);
@@ -236,7 +250,8 @@ function renderResults(r, data) {
   el("ysTotalText").textContent = bottles === "" ? "—" : `${Number(bottles).toLocaleString("en-US")} bottle${Number(bottles) === 1 ? "" : "s"}`;
   const wo = data.woNumber.trim();
   const fg = data.fgItem.trim();
-  el("ysChip").textContent = wo || fg ? [wo && `WO ${wo}`, fg && `FG ${fg}`].filter(Boolean).join(" · ") : "New sheet";
+  el("ysChip").textContent = (wo || fg ? [wo && `WO ${wo}`, fg && `FG ${fg}`].filter(Boolean).join(" · ") : "New sheet")
+    + (isTwin(data) ? " · Twin pack" : "");
 
   document.querySelectorAll(".out-of-range-only")
     .forEach(section => section.classList.toggle("hidden", !r.outOfRange));
@@ -292,7 +307,8 @@ function recalc() {
     || toNum(data.stability) !== 0;
   data.totalPackaged = bottlesEntered ? String(r.totalPackaged) : "";
   el("totalPackaged").value = data.totalPackaged;
-  renderResults(r, data);
+  renderTwin(data);
+  renderResults(r, { ...sheetValues(data), totalPackaged: data.totalPackaged });
   updatePrintReports();
   markMissing();
   renderQualityButton();
@@ -393,14 +409,29 @@ function setCreatedBy(name) {
 
 function collectFormData() {
   const data = {};
-  fields.forEach(id => { data[id] = id === "createdBy" ? getCreatedBy() : el(id).value; });
+  fields.forEach(id => {
+    data[id] = id === "createdBy" ? getCreatedBy() : id === "twinPack" ? (el(id).checked ? "yes" : "") : el(id).value;
+  });
   return data;
+}
+
+// The twin-pack line under the bottles, the ×2 / ÷2 tags and the toolbar chip.
+function renderTwin(data) {
+  const twin = isTwin(data);
+  el("sheetTab").classList.toggle("twin", twin);
+  el("ysTwinLine").classList.toggle("hidden", !twin);
+  if (!twin) return;
+  const fmt = v => (String(v ?? "").trim() === "" ? "—" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 3 }));
+  const adj = sheetValues(data);
+  el("ysTwinLine").innerHTML = `<strong>Twin pack:</strong> Total Packed ${fmt(data.qtyCompleted)} × 2 = <strong>${fmt(adj.qtyCompleted)}</strong>`
+    + ` · Count ${fmt(data.fillRate)} ÷ 2 = <strong>${fmt(adj.fillRate)}</strong>`;
 }
 
 function applyFormData(record) {
   const data = withBottleBreakdown(record);
   fields.forEach(id => {
     if (id === "createdBy") setCreatedBy(data.createdBy ?? "");
+    else if (id === "twinPack") el(id).checked = isTwin(data);
     else el(id).value = data[id] ?? el(id).defaultValue;
   });
   resetAutoFills();
@@ -573,7 +604,7 @@ function renderRecordsTable() {
     .map(rec => {
       const results = computeResults(rec);
       const cls = results.error ? "na" : results.outOfRange ? "warn" : "ok";
-      const sub = [rec.fgItem && `FG ${rec.fgItem}`, rec.bulkItem, formatDateMMDDYY(rec.dateCreated), rec.createdBy].filter(Boolean).join(" · ");
+      const sub = [rec.fgItem && `FG ${rec.fgItem}`, isTwin(rec) && "Twin pack", rec.bulkItem, formatDateMMDDYY(rec.dateCreated), rec.createdBy].filter(Boolean).join(" · ");
       return `<li class="ys-rec${rec.id === editingId ? " current" : ""}">
         <button type="button" class="ys-rec-open" data-action="load" data-id="${escapeHtml(rec.id)}">
           <strong>WO ${escapeHtml(rec.woNumber || "—")}</strong><small>${escapeHtml(sub)}</small></button>
@@ -800,7 +831,7 @@ function xlTable(rows) {
 }
 
 function buildPrintSheet() {
-  const data = collectFormData();
+  const data = sheetValues(collectFormData());
   const r = computeResults(data);
   const { line1, line2 } = buildSummaryLines(data);
 
@@ -1063,7 +1094,8 @@ el("qcList").addEventListener("click", e => {
   if (fix) {
     const f = el("qcDialog").qcFound[Number(fix.dataset.qcFix)].fix;
     const input = el(f.field);
-    input.value = f.value;
+    if (input.type === "checkbox") input.checked = f.value === "yes";
+    else input.value = f.value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     flashField(input);
     // The fixed finding ticks and folds away, then the list is checked again.
@@ -1280,6 +1312,7 @@ function mergeReportFacts(facts) {
   reportFacts = {
     woNumber: facts.woNumber,
     fgItems: [...new Set([...reportFacts.fgItems, ...facts.fgItems])],
+    descriptions: [...new Set([...(reportFacts.descriptions ?? []), ...(facts.descriptions ?? [])])],
     pallet: facts.pallet ?? reportFacts.pallet,
     closeout: facts.closeout ?? reportFacts.closeout,
     charge: facts.charge ?? reportFacts.charge

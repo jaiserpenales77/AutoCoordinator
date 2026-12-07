@@ -187,13 +187,18 @@
         <label id="createdByOtherWrap" class="ys-span3 hidden">Lead name
           <input type="text" id="createdByOther" placeholder="Type the lead's name">
         </label>
+        <label class="ys-span3 twin-toggle">
+          <input type="checkbox" id="twinPack" role="switch">
+          <span class="twin-switch" aria-hidden="true"></span>
+          <span><strong>Twin pack</strong> <small>Doubles Total Packed and halves the Count on the sheet. Enter both as JDE and Stored Data have them.</small></span>
+        </label>
       </div>
     </fieldset>
 
     <fieldset class="ys-card" data-step="bottles">
       <legend>Bottles</legend>
       <div class="ys-grid ys-g4">
-        <label>Qty Completed
+        <label><span class="lbl-row">Qty Completed <small class="twin-tag">×2</small></span>
           <span class="unit-in" data-unit="btl"><input type="number" id="qtyCompleted" step="any" min="0"></span>
         </label>
         <label>Retains
@@ -207,13 +212,14 @@
         </label>
       </div>
       <input type="number" id="totalPackaged" class="hidden" readonly tabindex="-1" aria-hidden="true">
+      <p class="ys-twin hidden" id="ysTwinLine" role="status"></p>
       <p class="ys-sum" title="Qty Completed + Retains + Donations + Stability">Total produced <strong id="ysTotalText">—</strong></p>
     </fieldset>
 
     <fieldset class="ys-card" data-step="bulk">
       <legend>Bulk <span class="ys-note">Rejected + Returned print together as Bulk Rejected/Returned</span></legend>
       <div class="ys-grid ys-g4">
-        <label>Count <small id="fillRateHint" class="src-tag"></small>
+        <label><span class="lbl-row">Count <small class="twin-tag">÷2</small> <small id="fillRateHint" class="src-tag"></small></span>
           <span class="unit-in" data-unit="/btl"><input type="number" id="fillRate" step="any" min="0" title="Tablets or softgels per bottle; prints as Fill Rate"></span>
         </label>
         <label>Issued
@@ -231,7 +237,7 @@
     <fieldset class="ys-card" data-step="scrap">
       <legend>Scrap <span class="ys-note">gross kg; the 6 kg container tare is taken off</span></legend>
       <div class="ys-grid ys-g5">
-        <label>Piece Wt <small id="pieceWtHint" class="src-tag"></small>
+        <label><span class="lbl-row">Piece Wt <small id="pieceWtHint" class="src-tag"></small></span>
           <span class="unit-in" data-unit="mg"><input type="number" id="pieceWt" step="any" min="0" title="Bulk piece weight; needed whenever a scrap weight is entered"></span>
         </label>
         <label>Pkg Scrap #1
