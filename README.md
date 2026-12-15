@@ -260,10 +260,16 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   VideoJet count, and (if empty) the total bottles from the yield sheet.
   **Print Standard Work** prints both sides, front then back, for
   double-sided printing. The two Passdown comment boxes are framed like the
-  form's own boxes, run from the check boxes to the end of the PASSDOWN
-  heading (clear of the MDI Board), and have "Comments:" written inside; the
-  entry starts on the same line and takes two lines, shrinking to fit, and
-  a blank box prints two light lines to write on. To make room for them the
+  form's own boxes, run from the check boxes to just short of the MDI Board
+  icons, and are as tall as the room down to the footer allows; "Comments:"
+  is written inside and the entry starts on the same line. The text sizes
+  itself to fit as it's typed: up to 10.5pt for a short note, then smaller
+  and onto more lines (about 380 characters still print clearly, down to
+  5pt). Longer than that, the box turns yellow on screen ("too long to print
+  clearly"; carry on in the comments on the back) and the printout squeezes
+  the end into the last line, so it never runs outside the box. The typing
+  box shows the lines broken where the printout breaks them. A blank box
+  prints two light lines to write on. To make room for them the
   MAINTENANCE ISSUES row sits a little lower than on the original sheet.
   The MDI Board is tidied too: the target icon, which sat on top of TOTAL
   DOWNTIME's box on the scan, is beside that box like the other icons (and
