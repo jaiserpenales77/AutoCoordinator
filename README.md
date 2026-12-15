@@ -260,18 +260,17 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   VideoJet count, and (if empty) the total bottles from the yield sheet.
   **Total Bottles Produced (Shift)**, above the sheet, chooses how the box is
   filled: **Type the total** (type it in the box, as before) or **Add up by
-  work order**: a list of WO #, FG Item (optional) and bottles, each with its
-  share of the total (commas fine; Enter moves on, and
+  work order**: a list of WO # and bottles (commas fine; Enter moves on, and
   from the last Bottles adds a row; ✕ removes one) that adds itself up. The
-  box then shows a small table on the left (WORK ORDER, FG ITEM, BOTTLES and
-  SHARE headings, a row per work order with light lines between, smaller
+  box then shows a small table on the left (WORK ORDER and BOTTLES
+  headings, a row per work order with light lines between, smaller
   the more there are; past five, "+ N more work orders") and the total large
   on the right with "bottles from N work orders" under it; it's read-only on
   screen. **Add a saved yield sheet…** (Leads and up) lists the
-  saved sheets dated in the last three days and adds one with its WO, FG item and
+  saved sheets dated in the last three days and adds one with its WO and
   Total Bottles Produced (twin packs counted as on the sheet); a WO already
   listed is updated, not added twice. In this mode **Fill from Yield Sheet**
-  adds the yield sheet's WO, FG item and bottles to the list. Switching back to Type
+  adds the yield sheet's WO and bottles to the list. Switching back to Type
   the total keeps the sum as the typed total. **Clear** empties the list.
   **Print Standard Work** prints both sides, front then back, for
   double-sided printing. The two Passdown comment boxes are framed like the

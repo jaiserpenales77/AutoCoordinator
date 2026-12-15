@@ -139,7 +139,7 @@ const StandardWork = (() => {
 
   const IMAGES = { front: "assets/standard-work-front.png", back: "assets/standard-work-back.png" };
   // totalMode: "total" (typed in the box) or "wo" (added up from woRows,
-  // each { wo, fg, bottles } as typed; fg is optional).
+  // each { wo, bottles } as typed).
   const state = { values: {}, checks: {}, totalMode: "total", woRows: [] };
 
   const measureCtx = document.createElement("canvas").getContext("2d");
@@ -158,14 +158,14 @@ const StandardWork = (() => {
   const TOTAL_ROOM = TOTAL_BOX[2] - TOTAL_BOX[0] - 16;
   // "Add up by work order": the work orders listed on the left of the box,
   // small, and the total on the right, large.
-  // The list is a small table: WORK ORDER, FG ITEM, BOTTLES (right-aligned)
-  // and SHARE of the total, under a header and a rule; the total's caption
-  // says how many work orders it adds up.
+  // The list is a small table: WORK ORDER and BOTTLES (right-aligned), under
+  // a header and a rule; the total's caption says how many work orders it
+  // adds up.
   const TOTAL_SPLIT = 572;
   const TOTAL_ROOM_WO = TOTAL_BOX[2] - TOTAL_SPLIT - 10;
   const WO_LIST = [TOTAL_BOX[0] + 6, TOTAL_BOX[1] + 15, TOTAL_SPLIT - 7, TOTAL_BOX[3] - 2.5];
-  // Column x positions: WO and FG left-aligned, bottles and share right-aligned.
-  const WO_COLS = { wo: WO_LIST[0], fg: WO_LIST[0] + 50, bottles: WO_LIST[2] - 30, share: WO_LIST[2] };
+  // Column x positions: WO left-aligned, bottles right-aligned.
+  const WO_COLS = { wo: WO_LIST[0], bottles: WO_LIST[2] };
   const WO_TOTAL_BASE = TOTAL_BOX[1] + 41;
 
   // A tick drawn as a path (no font needed), or "N/A", inside a box.
@@ -287,7 +287,7 @@ const StandardWork = (() => {
     // Header and rule.
     const head = y0 + 5;
     const hdr = (label, x, anchor) => `<text x="${x.toFixed(2)}" y="${head.toFixed(2)}" font-size="5.6" font-weight="700" letter-spacing="0.3" text-anchor="${anchor}" ${grey}>${label}</text>`;
-    out += hdr("WORK ORDER", WO_COLS.wo, "start") + hdr("FG ITEM", WO_COLS.fg, "start") + hdr("BOTTLES", WO_COLS.bottles, "end") + hdr("SHARE", WO_COLS.share, "end");
+    out += hdr("WORK ORDER", WO_COLS.wo, "start") + hdr("BOTTLES", WO_COLS.bottles, "end");
     out += `<line x1="${x0}" x2="${x1}" y1="${(head + 2).toFixed(2)}" y2="${(head + 2).toFixed(2)}" stroke="#777" stroke-width="0.5"/>`;
     if (!rows.length) {
       return out + `<text x="${x0}" y="${(head + 11).toFixed(2)}" font-size="7" font-weight="400" font-style="italic" ${grey}>Add work orders above the sheet</text>`;
@@ -304,13 +304,10 @@ const StandardWork = (() => {
         return;
       }
       const wo = String(r.wo ?? "").trim();
-      const fg = String(r.fg ?? "").trim();
       const n = parseBottles(r.bottles);
-      out += text(wo || "—", WO_COLS.wo, base, size, "start", WO_COLS.fg - WO_COLS.wo - 3);
-      out += text(fg || "—", WO_COLS.fg, base, size * 0.92, "start", WO_COLS.bottles - WO_COLS.fg - 34);
-      out += text(n === null ? "—" : fmtBottles(n), WO_COLS.bottles, base, size, "end", 34);
-      const share = n !== null && sum > 0 ? `${Math.round(n / sum * 100)}%` : "";
-      if (share) out += `<text x="${WO_COLS.share}" y="${base.toFixed(2)}" font-size="${(size * 0.85).toFixed(2)}" font-weight="400" text-anchor="end" ${grey}>${share}</text>`;
+      const half = (x1 - x0) / 2;
+      out += text(wo || "—", WO_COLS.wo, base, size, "start", half - 4);
+      out += text(n === null ? "—" : fmtBottles(n), WO_COLS.bottles, base, size, "end", half - 4);
     });
     return out;
   }
@@ -561,10 +558,6 @@ const StandardWork = (() => {
     const rows = woRowsFilled();
     const sum = rows.reduce((t, r) => t + (parseBottles(r.bottles) ?? 0), 0);
     el("swWoTotal").textContent = fmtBottles(sum);
-    el("swWoRows").querySelectorAll("[data-wo-row]").forEach(rowEl => {
-      const n = parseBottles(state.woRows[Number(rowEl.dataset.woRow)]?.bottles);
-      rowEl.querySelector(".sw-wo-share").textContent = n !== null && sum > 0 ? `${Math.round(n / sum * 100)}%` : "";
-    });
     el("swWoCount").textContent = rows.length ? `bottles from ${rows.length} work order${rows.length === 1 ? "" : "s"}` : "bottles";
     if (state.totalMode === "wo") setValue("totalBottles", rows.length ? fmtBottles(sum) : "");
     render();
@@ -573,9 +566,7 @@ const StandardWork = (() => {
     el("swWoRows").innerHTML = state.woRows.map((r, i) => `
       <div class="sw-wo-row" data-wo-row="${i}">
         <input type="text" data-wo="wo" value="${escapeHtml(r.wo)}" placeholder="e.g. 2685099" inputmode="numeric" autocomplete="off" aria-label="Work order ${i + 1}">
-        <input type="text" data-wo="fg" value="${escapeHtml(r.fg ?? "")}" placeholder="Optional" autocomplete="off" spellcheck="false" aria-label="FG item for work order ${i + 1}">
         <input type="text" data-wo="bottles" value="${escapeHtml(r.bottles)}" placeholder="Bottles" inputmode="numeric" autocomplete="off" aria-label="Bottles for work order ${i + 1}">
-        <span class="sw-wo-share" aria-label="Share of the total"></span>
         <button type="button" class="sw-wo-remove" data-wo-remove="${i}" aria-label="Remove work order ${i + 1}" title="Remove">✕</button>
       </div>`).join("");
     renderSavedChoices();
@@ -597,13 +588,13 @@ const StandardWork = (() => {
     }).join("");
   }
   // Adds a work order, or updates its bottles if it's listed already.
-  function addWo(wo, bottles, fg = "") {
+  function addWo(wo, bottles) {
     const at = state.woRows.findIndex(r => String(r.wo).trim() === wo);
-    if (at >= 0) Object.assign(state.woRows[at], { bottles, ...(fg ? { fg } : {}) });
+    if (at >= 0) state.woRows[at].bottles = bottles;
     else {
-      const blank = state.woRows.findIndex(r => !String(r.wo).trim() && !String(r.bottles).trim() && !String(r.fg ?? "").trim());
-      if (blank >= 0) state.woRows[blank] = { wo, fg, bottles };
-      else state.woRows.push({ wo, fg, bottles });
+      const blank = state.woRows.findIndex(r => !String(r.wo).trim() && !String(r.bottles).trim());
+      if (blank >= 0) state.woRows[blank] = { wo, bottles };
+      else state.woRows.push({ wo, bottles });
     }
     renderWoRows();
   }
@@ -617,7 +608,7 @@ const StandardWork = (() => {
     el("swTotalHint").textContent = mode === "wo"
       ? "List each work order and its bottles; the box on the sheet shows them and their total."
       : "Type the shift's total in the box on the sheet.";
-    if (mode === "wo" && !state.woRows.length) state.woRows.push({ wo: "", fg: "", bottles: "" });
+    if (mode === "wo" && !state.woRows.length) state.woRows.push({ wo: "", bottles: "" });
     placeTotalInput();
     if (mode === "wo") renderWoRows();
     else render();
@@ -637,7 +628,7 @@ const StandardWork = (() => {
     const next = inputs[inputs.indexOf(e.target) + 1];
     if (next) next.focus();
     else {
-      state.woRows.push({ wo: "", fg: "", bottles: "" });
+      state.woRows.push({ wo: "", bottles: "" });
       renderWoRows();
       el("swWoRows").querySelector(".sw-wo-row:last-child input").focus();
     }
@@ -646,11 +637,11 @@ const StandardWork = (() => {
     const b = e.target.closest("[data-wo-remove]");
     if (!b) return;
     state.woRows.splice(Number(b.dataset.woRemove), 1);
-    if (!state.woRows.length) state.woRows.push({ wo: "", fg: "", bottles: "" });
+    if (!state.woRows.length) state.woRows.push({ wo: "", bottles: "" });
     renderWoRows();
   });
   el("swWoAddBtn").addEventListener("click", () => {
-    state.woRows.push({ wo: "", fg: "", bottles: "" });
+    state.woRows.push({ wo: "", bottles: "" });
     renderWoRows();
     el("swWoRows").querySelector(".sw-wo-row:last-child input").focus();
   });
@@ -659,7 +650,7 @@ const StandardWork = (() => {
     e.target.value = "";
     if (!rec) return;
     const bottles = computeResults(rec).totalPackaged;
-    addWo(String(rec.woNumber).trim(), fmtBottles(bottles), String(rec.fgItem ?? "").trim().toUpperCase());
+    addWo(String(rec.woNumber).trim(), fmtBottles(bottles));
     showMsg("swMsg", `Added WO ${rec.woNumber}: ${fmtBottles(bottles)} bottles.`);
   });
 
@@ -674,7 +665,7 @@ const StandardWork = (() => {
     if (wo && vj) { setValue("count1", vj); filled.push(`Video Jet count ${vj}`); }
     const bottles = Number(el("totalPackaged").value);
     if (state.totalMode === "wo" && bottles > 0 && wo) {
-      addWo(wo, fmtBottles(bottles), el("fgItem").value.trim().toUpperCase());
+      addWo(wo, fmtBottles(bottles));
       filled.push(`WO ${wo}'s ${fmtBottles(bottles)} bottles in the work order list`);
     } else if (state.totalMode !== "wo" && bottles > 0 && !String(state.values.totalBottles ?? "").trim()) {
       setValue("totalBottles", bottles.toLocaleString("en-US"));
@@ -688,7 +679,7 @@ const StandardWork = (() => {
     tab.querySelectorAll("[data-field]").forEach(i => { i.value = ""; });
     state.values = {};
     state.checks = {};
-    state.woRows = state.totalMode === "wo" ? [{ wo: "", fg: "", bottles: "" }] : [];
+    state.woRows = state.totalMode === "wo" ? [{ wo: "", bottles: "" }] : [];
     autoInitials = "";
     if (state.totalMode === "wo") renderWoRows();
     render();

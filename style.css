@@ -2149,9 +2149,8 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
 .sw-total-head .seg-tabs { margin: 0; }
 .sw-total-hint { margin: 8px 0 0; font-size: 0.85rem; }
 .sw-wo { margin-top: 10px; }
-.sw-wo-head, .sw-wo-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr) 44px 36px; gap: 8px; align-items: center; max-width: 640px; }
-.sw-wo-head span:nth-child(3), .sw-wo-head span:nth-child(4) { text-align: right; }
-.sw-wo-share { color: var(--muted); font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+.sw-wo-head, .sw-wo-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; align-items: center; max-width: 520px; }
+.sw-wo-head span:nth-child(2) { text-align: right; }
 .sw-wo-head { color: var(--muted); font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
 .sw-wo-row + .sw-wo-row { margin-top: 6px; }
 .sw-wo-row input { width: 100%; min-width: 0; min-height: 38px; }
