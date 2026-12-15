@@ -258,6 +258,18 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   unless something else was typed there. **Fill from Yield Sheet** fills the
   Lead Name (Created By, or the signed-in lead), today's date, WO1 and its
   VideoJet count, and (if empty) the total bottles from the yield sheet.
+  **Total Bottles Produced (Shift)**, above the sheet, chooses how the box is
+  filled: **Type the total** (type it in the box, as before) or **Add up by
+  work order**: a list of WO # and bottles (commas fine; Enter moves on, and
+  from the last Bottles adds a row; ✕ removes one) that adds itself up. The
+  box then prints the work orders small on the left (up to six lines; more
+  shows "+ N more work orders") and the total large on the right, and is
+  read-only on screen. **Add a saved yield sheet…** (Leads and up) lists the
+  saved sheets dated in the last three days and adds one with its WO and
+  Total Bottles Produced (twin packs counted as on the sheet); a WO already
+  listed is updated, not added twice. In this mode **Fill from Yield Sheet**
+  adds the yield sheet's WO and bottles to the list. Switching back to Type
+  the total keeps the sum as the typed total. **Clear** empties the list.
   **Print Standard Work** prints both sides, front then back, for
   double-sided printing. The two Passdown comment boxes are framed like the
   form's own boxes, run from the check boxes to just short of the MDI Board
