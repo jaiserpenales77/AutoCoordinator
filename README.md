@@ -264,8 +264,11 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   heading (clear of the MDI Board), and have "Comments:" written inside; the
   entry starts on the same line and takes two lines, shrinking to fit, and
   a blank box prints two light lines to write on. To make room for them the
-  MAINTENANCE ISSUES row sits a little lower than on the original sheet; the
-  MDI Board column is where it was.
+  MAINTENANCE ISSUES row sits a little lower than on the original sheet.
+  The MDI Board is tidied too: the target icon, which sat on top of TOTAL
+  DOWNTIME's box on the scan, is beside that box like the other icons (and
+  their size), the TOTAL DOWNTIME / RCO STICKERS ADDED column is a little
+  further right to make room, and all four boxes have clean, even borders.
 - **Component Transfer** — a Component Transfer Notice (the app's own form;
   there's no paper original): Component, Item Number and Amount; From and To
   Work Order # and Line; Reason for Transfer (a large box; the text wraps and is centred); Lead

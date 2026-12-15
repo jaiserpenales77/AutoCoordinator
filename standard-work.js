@@ -28,6 +28,34 @@ const StandardWork = (() => {
   const NOTE_LABEL = "Comments:";
   const NOTE_LABEL_SIZE = 7.5;
 
+  // MDI Board, tidied: on the scan the target icon sits on top of TOTAL
+  // DOWNTIME's box and the right column's boxes have broken edges. The icon
+  // moves to the left of that box at the other icons' size (centred on the
+  // row), the right column (TOTAL DOWNTIME, RCO STICKERS ADDED, their
+  // captions) moves right by MDI_DX to make room, and all four boxes are
+  // drawn with clean borders. Positions measured on the scan, in pt.
+  const MDI_DX = 26;
+  // All four the size of the left ones (as on the scan); the right ones end
+  // where they did, a little before their words.
+  const MDI_W = 446.3 - 390;
+  const MDI_RIGHT = 618.2 + MDI_DX;
+  const MDI_BOXES = {
+    mdiHourly: [390, 436.8, 446.3, 465.7],
+    mdiBtls: [390, 480.1, 446.3, 504.8],
+    mdiDowntime: [MDI_RIGHT - MDI_W, 436.8, MDI_RIGHT, 465.7],
+    mdiRco: [MDI_RIGHT - MDI_W, 480.1, MDI_RIGHT, 504.8]
+  };
+  // The target on the scan (bounding box; the ring, as an ellipse; the arrow),
+  // and where it goes: the left column's icon-to-box gap, as tall as the
+  // checklist icon.
+  const TARGET_FROM = [570.5, 412.5, 609.5, 447];
+  const TARGET_RING = [589.4, 430.1, 18.4, 16.3];
+  const TARGET_ARROW = [594, 412, 16, 18];
+  const TARGET_H = 26;
+  const TARGET_SCALE = TARGET_H / (TARGET_FROM[3] - TARGET_FROM[1]);
+  const TARGET_W = (TARGET_FROM[2] - TARGET_FROM[0]) * TARGET_SCALE;
+  const TARGET_AT = [MDI_BOXES.mdiDowntime[0] - 23 - TARGET_W, (MDI_BOXES.mdiDowntime[1] + MDI_BOXES.mdiDowntime[3]) / 2 - TARGET_H / 2];
+
   // Written-in blanks: id -> [side, x from, x to, baseline, size, label].
   const TEXT_FIELDS = {
     leadName: ["front", 140, 414, 76, 18, "Lead Name"],
@@ -71,10 +99,10 @@ const StandardWork = (() => {
     stretch2: ["front", 617.76, 331.2, 675.36, 366.96, "Stretch: 2nd break"],
     pdQuality: ["front", 106.32, 436.8, 162.96, 465.6, "Passdown: quality issues"],
     pdMaint: ["front", 106.32, 480.24 + MAINT_DY, 162.72, 504.72 + MAINT_DY, "Passdown: maintenance issues"],
-    mdiHourly: ["front", 390.24, 436.8, 446.16, 465.6, "MDI board: hourly comments"],
-    mdiBtls: ["front", 390, 480.24, 446.16, 504.72, "MDI board: total BTLs"],
-    mdiDowntime: ["front", 560.16, 436.8, 618, 465.6, "MDI board: total downtime"],
-    mdiRco: ["front", 559.92, 480, 618, 504.72, "MDI board: RCO stickers added"],
+    mdiHourly: ["front", ...MDI_BOXES.mdiHourly, "MDI board: hourly comments"],
+    mdiBtls: ["front", ...MDI_BOXES.mdiBtls, "MDI board: total BTLs"],
+    mdiDowntime: ["front", ...MDI_BOXES.mdiDowntime, "MDI board: total downtime"],
+    mdiRco: ["front", ...MDI_BOXES.mdiRco, "MDI board: RCO stickers added"],
     pit: ["back", 108.72, 69.6, 165.6, 94.56, "P.I.T. preinspections done"],
     capper: ["back", 108.72, 109.92, 165.36, 135.36, "5-S: capper cabinet"],
     trouble: ["back", 108.48, 150.72, 165.36, 176.16, "Troubleshooting sheet (check or N/A)"],
@@ -246,10 +274,35 @@ const StandardWork = (() => {
       }).join("");
   }
 
-  function sideSvg(side) {
+  // A piece of the front scan, drawn again at (x, y), scaled by `scale`.
+  const scanPiece = ([x0, y0, x1, y1], x, y, scale = 1, clip = "", clipId = "") =>
+    `<svg x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${((x1 - x0) * scale).toFixed(2)}" height="${((y1 - y0) * scale).toFixed(2)}"
+      viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="none">${clip}
+      <image href="${IMAGES.front}" x="0" y="0" width="792" height="612" preserveAspectRatio="none"${clipId ? ` clip-path="url(#${clipId})"` : ""}/>
+    </svg>`;
+
+  // `copy` keeps the clip's id apart for the screen sheet and the printed copy.
+  function mdiSvg(copy) {
+    const [rx, ry, rrx, rry] = TARGET_RING;
+    const [ax, ay, aw, ah] = TARGET_ARROW;
+    const clipId = `swTargetClip-${copy}`;
+    const clip = `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">
+        <ellipse cx="${rx}" cy="${ry}" rx="${rrx}" ry="${rry}"/><rect x="${ax}" y="${ay}" width="${aw}" height="${ah}"/></clipPath></defs>`;
+    // White out the target and the right column, then draw them again moved.
+    return `<rect x="565" y="411" width="48" height="26" fill="#fff"/>
+      <rect x="555" y="436" width="146" height="81" fill="#fff"/>
+      ${scanPiece([619.5, 436, 700.5, 506.5], 619.5 + MDI_DX, 436)}
+      ${scanPiece([574, 469.5, 604, 475.5], 574 + MDI_DX, 469.5)}
+      ${scanPiece([574, 508.5, 604, 515], 574 + MDI_DX, 508.5)}
+      ${scanPiece(TARGET_FROM, TARGET_AT[0], TARGET_AT[1], TARGET_SCALE, clip, clipId)}`
+      + Object.values(MDI_BOXES).map(([x0, y0, x1, y1]) =>
+        `<rect x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(2)}" height="${(y1 - y0).toFixed(2)}" fill="none" stroke="#3a3a3a" stroke-width="0.75"/>`).join("");
+  }
+
+  function sideSvg(side, copy) {
     return `<svg class="br-svg" viewBox="0 0 792 612" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <image href="${IMAGES[side]}" x="0" y="0" width="792" height="612" preserveAspectRatio="none"/>
-      ${side === "front" ? totalBoxSvg() + passdownSvg() : ""}
+      ${side === "front" ? totalBoxSvg() + passdownSvg() + mdiSvg(copy) : ""}
       <g class="sw-values" fill="#000" font-family='${SANS}' font-weight="700"></g>
     </svg>`;
   }
@@ -355,8 +408,8 @@ const StandardWork = (() => {
   }
 
   for (const side of ["front", "back"]) {
-    sheets[side].innerHTML = sideSvg(side) + inputsHtml(side);
-    copies[side].innerHTML = sideSvg(side);
+    sheets[side].innerHTML = sideSvg(side, "screen") + inputsHtml(side);
+    copies[side].innerHTML = sideSvg(side, "print");
   }
   new ResizeObserver(fitSheets).observe(el("swSheetWrap"));
 
