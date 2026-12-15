@@ -9,6 +9,20 @@
 const StandardWork = (() => {
   const SANS = `Calibri, Carlito, Arial, "Liberation Sans", sans-serif`;
 
+  // Passdown comment boxes, added under QUALITY ISSUES and MAINTENANCE
+  // ISSUES. There's no room between the two rows on the scan, so the
+  // Maintenance row (icon, box, words; left column only) is moved down by
+  // MAINT_DY into the empty space above the footer: MAINT_FROM is where it is
+  // on the scan [x0, y0, x1, y1].
+  const MAINT_FROM = [40, 477, 300, 515];
+  const MAINT_DY = 31;
+  // id -> [x0, y0, x1, y1, label]; "Comments" is written to the left of each.
+  const NOTES = {
+    pdQualityNote: [106, 476, 330, 504, "Quality issues: comments"],
+    pdMaintNote: [106, 547, 330, 575, "Maintenance issues: comments"]
+  };
+  const NOTE_SIZE = 10;
+
   // Written-in blanks: id -> [side, x from, x to, baseline, size, label].
   const TEXT_FIELDS = {
     leadName: ["front", 140, 414, 76, 18, "Lead Name"],
@@ -51,7 +65,7 @@ const StandardWork = (() => {
     stretchLunch: ["front", 446.4, 331.44, 502.8, 366.96, "Stretch: lunch"],
     stretch2: ["front", 617.76, 331.2, 675.36, 366.96, "Stretch: 2nd break"],
     pdQuality: ["front", 106.32, 436.8, 162.96, 465.6, "Passdown: quality issues"],
-    pdMaint: ["front", 106.32, 480.24, 162.72, 504.72, "Passdown: maintenance issues"],
+    pdMaint: ["front", 106.32, 480.24 + MAINT_DY, 162.72, 504.72 + MAINT_DY, "Passdown: maintenance issues"],
     mdiHourly: ["front", 390.24, 436.8, 446.16, 465.6, "MDI board: hourly comments"],
     mdiBtls: ["front", 390, 480.24, 446.16, 504.72, "MDI board: total BTLs"],
     mdiDowntime: ["front", 560.16, 436.8, 618, 465.6, "MDI board: total downtime"],
@@ -116,11 +130,11 @@ const StandardWork = (() => {
       + ` fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
 
-  // Comments wrap within the box, shrinking if they don't fit its lines.
-  function commentLines(s) {
-    const [x0, , x1, ] = COMMENTS;
+  // Comments wrap within their box, shrinking if they don't fit its lines.
+  function commentLines(s, box = COMMENTS, maxSize = COMMENT_SIZE) {
+    const [x0, , x1, ] = box;
     const room = x1 - x0 - 4;
-    for (let size = COMMENT_SIZE; ; size -= 0.5) {
+    for (let size = maxSize; ; size -= 0.5) {
       const lines = [];
       for (const para of s.split("\n")) {
         let line = "";
@@ -130,7 +144,7 @@ const StandardWork = (() => {
         }
         lines.push(line);
       }
-      if (lines.length * size * 1.2 <= COMMENTS[3] - COMMENTS[1] || size <= 6) return { size, lines };
+      if (lines.length * size * 1.2 <= box[3] - box[1] - 4 || size <= 6) return { size, lines };
     }
   }
 
@@ -153,6 +167,13 @@ const StandardWork = (() => {
       const [x0, y0, x1, y1] = TOTAL_BOX;
       out += text(v("totalBottles"), (x0 + x1) / 2, (y0 + y1) / 2 + 15, fitSize(v("totalBottles"), TOTAL_SIZE, TOTAL_ROOM), "middle", TOTAL_ROOM);
     }
+    if (side === "front") {
+      for (const [id, box] of Object.entries(NOTES)) {
+        if (!v(id)) continue;
+        const { size, lines } = commentLines(v(id), box, NOTE_SIZE);
+        lines.forEach((line, i) => { if (line) out += text(line, box[0] + 3, box[1] + 2 + size * (1.2 * i + 1) - size * 0.2, size, "start", box[2] - box[0] - 6); });
+      }
+    }
     if (side === "back" && v("comments")) {
       const { size, lines } = commentLines(v("comments"));
       lines.forEach((line, i) => { if (line) out += text(line, COMMENTS[0] + 2, COMMENTS[1] + size * (1.2 * i + 1), size, "start", COMMENTS[2] - COMMENTS[0] - 4); });
@@ -167,10 +188,24 @@ const StandardWork = (() => {
       <text x="${x0 + 5}" y="${y0 + 11}" font-family='${SANS}' font-size="8.5" font-weight="700">${TOTAL_LABEL}</text>`;
   }
 
+  // The Maintenance row moved down (whited out where it was, drawn again
+  // MAINT_DY lower), and the two comment boxes with "Comments" beside them.
+  function passdownSvg() {
+    const [x0, y0, x1, y1] = MAINT_FROM;
+    const w = x1 - x0, h = y1 - y0;
+    return `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>
+      <svg x="${x0}" y="${y0 + MAINT_DY}" width="${w}" height="${h}" viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none">
+        <image href="${IMAGES.front}" x="0" y="0" width="792" height="612" preserveAspectRatio="none"/>
+      </svg>`
+      + Object.values(NOTES).map(([bx0, by0, bx1, by1]) =>
+        `<rect x="${bx0}" y="${by0}" width="${bx1 - bx0}" height="${by1 - by0}" fill="none" stroke="#000" stroke-width="0.8"/>
+        <text x="${bx0 - 4}" y="${((by0 + by1) / 2 + 2.6).toFixed(2)}" font-family='${SANS}' font-size="7.5" font-weight="700" text-anchor="end">Comments</text>`).join("");
+  }
+
   function sideSvg(side) {
     return `<svg class="br-svg" viewBox="0 0 792 612" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <image href="${IMAGES[side]}" x="0" y="0" width="792" height="612" preserveAspectRatio="none"/>
-      ${side === "front" ? totalBoxSvg() : ""}
+      ${side === "front" ? totalBoxSvg() + passdownSvg() : ""}
       <g class="sw-values" fill="#000" font-family='${SANS}' font-weight="700"></g>
     </svg>`;
   }
@@ -192,6 +227,10 @@ const StandardWork = (() => {
       const [x0, y0, x1, y1] = TOTAL_BOX;
       out += `<input type="text" class="br-input sw-input sw-total" data-field="totalBottles" autocomplete="off" spellcheck="false" inputmode="numeric"
         style="${at(x0 + 3, y0 + 14, x1 - 3, y1 - 3)};font-size:${TOTAL_SIZE}pt" aria-label="Total bottles produced this shift">`;
+      for (const [id, [bx0, by0, bx1, by1, label]] of Object.entries(NOTES)) {
+        out += `<textarea class="br-input sw-input sw-comments sw-note" data-field="${id}" spellcheck="true" rows="2"
+          style="${at(bx0 + 1, by0 + 1, bx1 - 1, by1 - 1)};font-size:${NOTE_SIZE}pt" aria-label="${escapeHtml(label)}"></textarea>`;
+      }
     }
     if (side === "back") {
       const [x0, y0, x1, y1] = COMMENTS;
@@ -215,9 +254,14 @@ const StandardWork = (() => {
         ? `${fitSize(input.value.trim(), TOTAL_SIZE, TOTAL_ROOM).toFixed(2)}pt`
         : `${fitSize(input.value.trim(), TEXT_FIELDS[id][4], fieldRoom(id)).toFixed(2)}pt`;
     });
-    const comments = tab.querySelector("textarea.sw-comments");
-    const text = comments.value.trim();
-    comments.style.fontSize = `${text ? commentLines(text).size : COMMENT_SIZE}pt`;
+    tab.querySelectorAll("textarea.sw-comments").forEach(box => {
+      const id = box.dataset.field;
+      const value = box.value.trim();
+      const size = NOTES[id]
+        ? (value ? commentLines(value, NOTES[id], NOTE_SIZE).size : NOTE_SIZE)
+        : (value ? commentLines(value).size : COMMENT_SIZE);
+      box.style.fontSize = `${size}pt`;
+    });
   }
 
   function render() {
@@ -338,5 +382,5 @@ const StandardWork = (() => {
   });
 
   render();
-  return { state, CHECKS, TEXT_FIELDS };
+  return { state, CHECKS, TEXT_FIELDS, NOTES };
 })();

@@ -248,7 +248,9 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   looks exactly like the paper form. Type in the blanks (Lead Name, Line,
   Shift, Date, Initials, Video Jet WO1/COUNT, the
   "## : 25" hours and the comments, plus a large **Total Bottles Produced
-  (Shift)** box added beside "I followed the shift startup timeline") and click
+  (Shift)** box added beside "I followed the shift startup timeline", and a
+  **Comments** box under QUALITY ISSUES and under MAINTENANCE ISSUES in the
+  Passdown section) and click
   a box to mark it: each click cycles
   tick / N/A / empty. The Lead Name prints large and bold;
   opening the form fills it with the signed-in lead (or the yield sheet's
@@ -257,7 +259,10 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   Lead Name (Created By, or the signed-in lead), today's date, WO1 and its
   VideoJet count, and (if empty) the total bottles from the yield sheet.
   **Print Standard Work** prints both sides, front then back, for
-  double-sided printing.
+  double-sided printing. To make room for the two Passdown comment boxes
+  (two lines each; longer comments shrink to fit), the MAINTENANCE ISSUES row
+  sits a little lower than on the original sheet; the MDI Board column is
+  where it was.
 - **Component Transfer** — a Component Transfer Notice (the app's own form;
   there's no paper original): Component, Item Number and Amount; From and To
   Work Order # and Line; Reason for Transfer (a large box; the text wraps and is centred); Lead
