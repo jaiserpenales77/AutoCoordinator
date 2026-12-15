@@ -16,12 +16,17 @@ const StandardWork = (() => {
   // on the scan [x0, y0, x1, y1].
   const MAINT_FROM = [40, 477, 300, 515];
   const MAINT_DY = 31;
-  // id -> [x0, y0, x1, y1, label]; "Comments" is written to the left of each.
+  // id -> [x0, y0, x1, y1, label]: from the check boxes' left edge to the end
+  // of the PASSDOWN heading, clear of the MDI Board icons; "Comments:" is
+  // written inside, and the entry starts after it (two lines, shrinking to
+  // fit). Empty boxes get two light lines to write on.
   const NOTES = {
-    pdQualityNote: [106, 476, 330, 504, "Quality issues: comments"],
-    pdMaintNote: [106, 547, 330, 575, "Maintenance issues: comments"]
+    pdQualityNote: [106, 478, 309, 502, "Quality issues: comments"],
+    pdMaintNote: [106, 548, 309, 572, "Maintenance issues: comments"]
   };
-  const NOTE_SIZE = 10;
+  const NOTE_SIZE = 9;
+  const NOTE_LABEL = "Comments:";
+  const NOTE_LABEL_SIZE = 7.5;
 
   // Written-in blanks: id -> [side, x from, x to, baseline, size, label].
   const TEXT_FIELDS = {
@@ -131,20 +136,27 @@ const StandardWork = (() => {
   }
 
   // Comments wrap within their box, shrinking if they don't fit its lines.
-  function commentLines(s, box = COMMENTS, maxSize = COMMENT_SIZE) {
-    const [x0, , x1, ] = box;
-    const room = x1 - x0 - 4;
-    for (let size = maxSize; ; size -= 0.5) {
-      const lines = [];
-      for (const para of s.split("\n")) {
-        let line = "";
-        for (const word of para.split(/\s+/).filter(Boolean)) {
-          const next = line ? `${line} ${word}` : word;
-          if (line && widthPt(next, size) > room) { lines.push(line); line = word; } else line = next;
-        }
-        lines.push(line);
+  // The lines `s` wraps to at one size (first line `indent` shorter).
+  function commentLinesAt(s, box, size, indent = 0) {
+    const room = box[2] - box[0] - 4;
+    const lines = [];
+    for (const para of s.split("\n")) {
+      let line = "";
+      for (const word of para.split(/\s+/).filter(Boolean)) {
+        const next = line ? `${line} ${word}` : word;
+        const lineRoom = lines.length ? room : room - indent;
+        if (line && widthPt(next, size) > lineRoom) { lines.push(line); line = word; } else line = next;
       }
-      if (lines.length * size * 1.2 <= box[3] - box[1] - 4 || size <= 6) return { size, lines };
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  // Comments wrap within their box, shrinking if they don't fit its lines.
+  function commentLines(s, box = COMMENTS, maxSize = COMMENT_SIZE) {
+    for (let size = maxSize; ; size -= 0.5) {
+      const lines = commentLinesAt(s, box, size);
+      if (lines.length * size * 1.2 <= box[3] - box[1] || size <= 6) return { size, lines };
     }
   }
 
@@ -169,9 +181,19 @@ const StandardWork = (() => {
     }
     if (side === "front") {
       for (const [id, box] of Object.entries(NOTES)) {
-        if (!v(id)) continue;
-        const { size, lines } = commentLines(v(id), box, NOTE_SIZE);
-        lines.forEach((line, i) => { if (line) out += text(line, box[0] + 3, box[1] + 2 + size * (1.2 * i + 1) - size * 0.2, size, "start", box[2] - box[0] - 6); });
+        const [x0, y0, x1] = box;
+        if (!v(id)) {
+          // Two light lines to write on by hand.
+          out += noteBaselines(box, NOTE_SIZE).map((b, i) => `<line x1="${(i ? x0 + 4 : x0 + NOTE_INDENT).toFixed(2)}" x2="${(x1 - 4).toFixed(2)}"
+            y1="${(b + 1.5).toFixed(2)}" y2="${(b + 1.5).toFixed(2)}" stroke="#b5b5b5" stroke-width="0.5"/>`).join("");
+          continue;
+        }
+        const { size, lines } = noteLines(v(id), box);
+        const bases = noteBaselines(box, size, lines.length);
+        lines.forEach((line, i) => {
+          const left = i ? x0 + 2 : x0 + NOTE_INDENT;
+          if (line) out += text(line, left, bases[i], size, "start", x1 - 2 - left);
+        });
       }
     }
     if (side === "back" && v("comments")) {
@@ -188,8 +210,28 @@ const StandardWork = (() => {
       <text x="${x0 + 5}" y="${y0 + 11}" font-family='${SANS}' font-size="8.5" font-weight="700">${TOTAL_LABEL}</text>`;
   }
 
+  // Where the lines of a Passdown comment sit: the first level with
+  // "Comments:", then one under another.
+  // The first line always sits level with "Comments:"; a long entry shrinks
+  // (to 6pt, then squeezes) so it stays on two lines.
+  const NOTE_INDENT = widthPt(NOTE_LABEL, NOTE_LABEL_SIZE) * 0.92 + 6;
+  const noteFirst = y0 => y0 + 3 + NOTE_SIZE * 0.8;
+  function noteBaselines([, y0], size, count = 2) {
+    return Array.from({ length: count }, (_, i) => noteFirst(y0) + i * size * 1.2);
+  }
+  function noteLines(s, box) {
+    const [, y0, , y1] = box;
+    for (let size = NOTE_SIZE; ; size -= 0.5) {
+      const lines = commentLinesAt(s, box, size, NOTE_INDENT - 2);
+      if (noteFirst(y0) + (lines.length - 1) * size * 1.2 <= y1 - 2) return { size, lines };
+      // Still too long at 6pt: everything after the first line goes on the
+      // second, squeezed into it.
+      if (size <= 6) return { size, lines: [lines[0], lines.slice(1).join(" ")] };
+    }
+  }
+
   // The Maintenance row moved down (whited out where it was, drawn again
-  // MAINT_DY lower), and the two comment boxes with "Comments" beside them.
+  // MAINT_DY lower), and the two comment boxes, framed like the form's own.
   function passdownSvg() {
     const [x0, y0, x1, y1] = MAINT_FROM;
     const w = x1 - x0, h = y1 - y0;
@@ -197,9 +239,11 @@ const StandardWork = (() => {
       <svg x="${x0}" y="${y0 + MAINT_DY}" width="${w}" height="${h}" viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none">
         <image href="${IMAGES.front}" x="0" y="0" width="792" height="612" preserveAspectRatio="none"/>
       </svg>`
-      + Object.values(NOTES).map(([bx0, by0, bx1, by1]) =>
-        `<rect x="${bx0}" y="${by0}" width="${bx1 - bx0}" height="${by1 - by0}" fill="none" stroke="#000" stroke-width="0.8"/>
-        <text x="${bx0 - 4}" y="${((by0 + by1) / 2 + 2.6).toFixed(2)}" font-family='${SANS}' font-size="7.5" font-weight="700" text-anchor="end">Comments</text>`).join("");
+      + Object.values(NOTES).map(box => {
+        const [bx0, by0, bx1, by1] = box;
+        return `<rect x="${bx0}" y="${by0}" width="${bx1 - bx0}" height="${by1 - by0}" fill="none" stroke="#7d7d7d" stroke-width="0.6"/>
+        <text x="${bx0 + 3}" y="${noteBaselines(box, NOTE_SIZE)[0].toFixed(2)}" font-family='${SANS}' font-size="${NOTE_LABEL_SIZE}" font-style="italic" fill="#333">${NOTE_LABEL}</text>`;
+      }).join("");
   }
 
   function sideSvg(side) {
@@ -229,7 +273,7 @@ const StandardWork = (() => {
         style="${at(x0 + 3, y0 + 14, x1 - 3, y1 - 3)};font-size:${TOTAL_SIZE}pt" aria-label="Total bottles produced this shift">`;
       for (const [id, [bx0, by0, bx1, by1, label]] of Object.entries(NOTES)) {
         out += `<textarea class="br-input sw-input sw-comments sw-note" data-field="${id}" spellcheck="true" rows="2"
-          style="${at(bx0 + 1, by0 + 1, bx1 - 1, by1 - 1)};font-size:${NOTE_SIZE}pt" aria-label="${escapeHtml(label)}"></textarea>`;
+          style="${at(bx0 + 0.5, by0 + 0.5, bx1 - 0.5, by1 - 0.5)};font-size:${NOTE_SIZE}pt;text-indent:${(NOTE_INDENT - 2.5).toFixed(2)}pt" aria-label="${escapeHtml(label)}"></textarea>`;
       }
     }
     if (side === "back") {
@@ -258,9 +302,12 @@ const StandardWork = (() => {
       const id = box.dataset.field;
       const value = box.value.trim();
       const size = NOTES[id]
-        ? (value ? commentLines(value, NOTES[id], NOTE_SIZE).size : NOTE_SIZE)
+        ? (value ? noteLines(value, NOTES[id]).size : NOTE_SIZE)
         : (value ? commentLines(value).size : COMMENT_SIZE);
       box.style.fontSize = `${size}pt`;
+      // Keep the first line level with "Comments:" (baseline about 0.85em
+      // down a 1.2 line).
+      if (NOTES[id]) box.style.paddingTop = `${Math.max(0, noteFirst(NOTES[id][1]) - NOTES[id][1] - 0.5 - size * 0.85).toFixed(2)}pt`;
     });
   }
 
