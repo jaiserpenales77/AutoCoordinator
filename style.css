@@ -2141,3 +2141,27 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
 @media (max-width: 760px) {
   .ln-add-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Standard Work: Total Bottles Produced, typed or added up by work order. */
+.sw-total-panel { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--subtle-bg); }
+.sw-total-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.sw-total-head h3 { margin: 0; font-size: 0.95rem; }
+.sw-total-head .seg-tabs { margin: 0; }
+.sw-total-hint { margin: 8px 0 0; font-size: 0.85rem; }
+.sw-wo { margin-top: 10px; }
+.sw-wo-head, .sw-wo-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; align-items: center; max-width: 520px; }
+.sw-wo-head { color: var(--muted); font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
+.sw-wo-row + .sw-wo-row { margin-top: 6px; }
+.sw-wo-row input { width: 100%; min-width: 0; min-height: 38px; }
+.sw-wo-row input[data-wo="bottles"] { text-align: right; font-variant-numeric: tabular-nums; }
+.sw-wo-remove { width: 36px; height: 36px; padding: 0; color: var(--muted); }
+.sw-wo-remove:hover { color: var(--warn-text); background: var(--warn-bg); filter: none; }
+.sw-wo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.sw-wo-actions select { min-height: 38px; max-width: 100%; }
+.sw-wo-sum { margin: 0 0 0 auto; font-size: 0.95rem; }
+.sw-wo-sum strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.br-input.sw-total-sum { background: transparent; cursor: default; }
+.br-input.sw-total-sum:focus { outline: none; }
+@media (max-width: 760px) {
+  .sw-wo-sum { margin-left: 0; width: 100%; }
+}

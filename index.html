@@ -1017,6 +1017,25 @@
     </div>
     <p class="muted">Team Lead Standard Work (front) and Steady State Tasks &amp; Habits (back). Type in the blanks and boxes, and click a box to tick it: once for a tick, twice for N/A, three times to empty it. It prints both sides, front then back, for double-sided printing.</p>
     <p id="swMsg" class="form-msg"></p>
+    <section class="sw-total-panel" aria-labelledby="swTotalTitle">
+      <div class="sw-total-head">
+        <h3 id="swTotalTitle">Total Bottles Produced (Shift)</h3>
+        <div class="seg-tabs" role="radiogroup" aria-label="How to enter the total">
+          <button type="button" role="radio" class="active" aria-checked="true" data-sw-mode="total">Type the total</button>
+          <button type="button" role="radio" aria-checked="false" data-sw-mode="wo">Add up by work order</button>
+        </div>
+      </div>
+      <p class="muted sw-total-hint" id="swTotalHint">Type the shift's total in the box on the sheet.</p>
+      <div class="sw-wo hidden" id="swWoPanel">
+        <div class="sw-wo-head" aria-hidden="true"><span>WO #</span><span>Bottles</span><span></span></div>
+        <div id="swWoRows" class="sw-wo-rows"></div>
+        <div class="sw-wo-actions">
+          <button type="button" id="swWoAddBtn">+ Add work order</button>
+          <select id="swWoSaved" aria-label="Add a saved yield sheet"></select>
+          <p class="sw-wo-sum" role="status">Total: <strong id="swWoTotal">0</strong> <span id="swWoCount"></span></p>
+        </div>
+      </div>
+    </section>
     <div id="swSheetWrap" class="br-sheet-wrap">
       <p class="sheet-page-label">Front</p>
       <div id="swFront" class="br-sheet"></div>
