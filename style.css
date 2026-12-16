@@ -1375,7 +1375,9 @@ table.calc-steps tr.final th, table.calc-steps tr.final td {
   margin-top: 100px;
   font-size: 14px;
 }
-.calc-print-sign div { width: 250px; padding-top: 5px; border-top: 1px solid #000; text-align: center; }
+.calc-print-sign div { position: relative; width: 250px; padding-top: 5px; border-top: 1px solid #000; text-align: center; }
+/* What Sign all (or the calculator's sign-off) puts on a line, above it. */
+.calc-print-sign .calc-sign-val { position: absolute; left: 0; right: 0; bottom: 100%; padding-bottom: 4px; font-size: 18px; font-weight: 700; }
 
 @media print {
   .sidebar, .topbar, .layout { display: none !important; }
@@ -2209,3 +2211,51 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
   .eos-status { grid-column: 3; justify-self: start; }
   .eos-tools { grid-column: 1 / -1; justify-content: flex-end; }
 }
+
+/* The tray: sub-tabs, the Sign all initials, the forms filed by day. */
+.tray-tabs { margin: 0; }
+.eos-head #trayPrintBtn { min-height: 44px; padding: 0 22px; font-size: 1rem; }
+.eos-head #traySignBtn { min-height: 44px; }
+.tray-sign { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
+.tray-sign label { font-weight: 600; }
+.tray-sign input { width: 7em; min-height: 38px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; }
+.tray-sign small { flex-basis: 100%; }
+.tray-day + .tray-day { margin-top: 8px; }
+.tray-day-head { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 2px; font-size: 0.95rem; }
+.tray-day-head .muted { font-size: 0.8rem; font-weight: 500; }
+.tray-items { margin: 0; padding: 0; list-style: none; }
+.tray-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.tray-row .eos-name small { overflow-wrap: anywhere; }
+.tray-marks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.eos-status.new { background: var(--accent-soft); color: var(--accent); }
+.eos-status.printed { background: var(--info-bg); color: var(--muted); font-weight: 600; }
+.eos-status.signed { background: var(--ok-bg); color: var(--ok-text); }
+.tray-none { margin: 16px 0 4px; }
+#eosMsg .link-btn { margin: 0 0 0 4px; font-size: inherit; }
+/* At the top of a form holding a Print Tray form. */
+.tray-edit-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent-soft-border);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.tray-edit-bar button { min-height: 38px; }
+@media (max-width: 760px) {
+  .tray-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .tray-marks { grid-column: 2; justify-content: flex-start; }
+  .tray-row .eos-tools { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@media print { .tray-edit-bar { display: none !important; } }

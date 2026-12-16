@@ -10,6 +10,9 @@ only.
   python3 tools/pk030_db.py show fgItems            # or bulkItems / lineRates / cottonItems / desiccantItems / allergenItems
   python3 tools/pk030_db.py add entries.json --dry-run
   python3 tools/pk030_db.py add entries.json
+  python3 tools/pk030_db.py tray forms.json --dry-run   # the read-back; nothing saved
+  python3 tools/pk030_db.py tray forms.json             # into the account's Print Tray
+  python3 tools/pk030_db.py tray-list                   # what's in it (30 days)
 
 entries.json uses the app's Stored Data export format (any part may be left
 out):
@@ -23,11 +26,32 @@ out):
 (Cotton, desiccant and allergen need an Admin or Owner account: the
 database refuses them from a Lead. An allergen needs its code.)
 
+forms.json (the Print Tray: forms filled in from what the lead says; a list,
+or {"forms": [...]}, or one form):
+  {"form": "bulkCalc", "bulkItem": "BU001565", "bags": [42, 38.5, {"kg": 12.3, "tare": "Blue Tote"}]}
+      Each bag's weight in kg (tare: Grey Tote unless "tare" says otherwise,
+      for the form or a bag: Big Blue Pallet, Small Blue Pallet, Grey Tote,
+      Blue Tote). The piece weight is Stored Data's; for an item without one,
+      "pieceWt" (mg) as the lead gives it, else it stops and says to ask.
+  {"form": "standardWork", "quality": "Caps loose on line 10", "maintenance": "none"}
+      An issue's text ticks its box with the text as the comment; "none" (or
+      left out) marks it N/A.
+  {"form": "unplanned", "line": "10", "reason": "Short on bottles",
+   "items": [{"part": "BTL123", "qty": 2000, "perContainer": 250}]}
+      Part No., Total Qty. Required and Qty per Container for each component
+      (the form works out the containers); the line and the reason go in
+      Comments. Optional "type": "Unplanned Issue" or "Unplanned Issue to
+      Work Order".
+The read-back (--dry-run) runs the forms' own math; read it to the lead and
+save only once they confirm. Nothing is ever signed here: initials and dates
+go on with the hub's Sign all button.
+
 The password and the sign-in token are never printed. For testing against the
 Firestore emulator, set PK030_EMULATOR=host:port (and PK030_PROJECT); sign-in
 is then skipped.
 """
 import json
+import math
 import os
 import random
 import re
@@ -120,6 +144,10 @@ def sign_in():
 def decode(v):
     if "mapValue" in v:
         return {k: decode(x) for k, x in v["mapValue"].get("fields", {}).items()}
+    if "arrayValue" in v:
+        return [decode(x) for x in v["arrayValue"].get("values", [])]
+    if "timestampValue" in v:
+        return v["timestampValue"]
     if "integerValue" in v:
         return int(v["integerValue"])
     if "doubleValue" in v:
@@ -144,6 +172,8 @@ def encode(x):
         return {"doubleValue": x}
     if isinstance(x, dict):
         return {"mapValue": {"fields": {k: encode(v) for k, v in x.items()}}}
+    if isinstance(x, (list, tuple)):
+        return {"arrayValue": {"values": [encode(v) for v in x]}}
     return {"stringValue": str(x)}
 
 
@@ -333,12 +363,287 @@ def add(path, dry_run):
           f"{sum(len(p['differs']) for p in plan.values())} stored with a different value (left alone).")
 
 
+# --- Print Tray
+
+TRAY = "pk030-print-tray"
+TRAY_DAYS = 30
+TRAY_NAMES = {"bulkCalc": "Bulk Calculations", "standardWork": "Standard Work", "unplanned": "Unplanned Issues"}
+# The Bulk Calculator's tares, in its order (the form stores the index).
+TARES = [("Big Blue Pallet", 23.9), ("Small Blue Pallet", 18.5), ("Grey Tote", 17.5), ("Blue Tote", 16.9)]
+DEFAULT_TARE = 2
+UP_TYPES = ["Unplanned Issue", "Unplanned Issue to Work Order"]
+UP_ROWS = 10
+NONE_WORDS = ("", "NONE", "NO", "NA", "N/A", "N.A.", "NOTHING", "NO ISSUES", "-")
+
+
+def js_round(x):
+    """Math.round, as the hub's forms use it."""
+    return math.floor(x + 0.5)
+
+
+def typed(n):
+    """A number as it would be typed in a box: 42, 38.5."""
+    return str(int(n)) if float(n).is_integer() else repr(float(n))
+
+
+def fmt_qty(n):
+    """The Unplanned Issue form's numbers: 2,000 / 2,000.5 (at most 3 decimals)."""
+    n = round(float(n), 3)
+    return f"{int(n):,}" if n.is_integer() else f"{n:,.3f}".rstrip("0").rstrip(".")
+
+
+def num(v, what, allow_none=False):
+    """number(), taking "2,000" as typed."""
+    return number(v.replace(",", "").strip() if isinstance(v, str) else v, what, allow_none)
+
+
+def tare_index(name, where):
+    if name is None or str(name).strip() == "":
+        return DEFAULT_TARE
+    key = " ".join(str(name).lower().replace("gray", "grey").split())
+    for i, (tname, _) in enumerate(TARES):
+        if key in (tname.lower(), tname.lower().replace(" pallet", "").replace(" tote", "")):
+            return i
+    raise Fail(f"{where}: unknown tare {name!r}. Pick one of: {', '.join(t for t, _ in TARES)}.")
+
+
+def calc_bulk(bag, tare_kg, piece_wt):
+    """The Bulk Calculator's math for one bulk: (net kg, grams, TH, rounded TH)."""
+    net = bag - tare_kg
+    grams = js_round(net * 1000)
+    th = grams / piece_wt
+    return net, grams, th, js_round(th)
+
+
+def wrap(text, width):
+    lines, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    if line:
+        lines.append(line)
+    return lines
+
+
+def tray_forms(spec):
+    if isinstance(spec, dict) and "forms" in spec:
+        spec = spec["forms"]
+    if isinstance(spec, dict):
+        spec = [spec]
+    if not isinstance(spec, list) or not spec:
+        raise Fail("The file has no forms.")
+    return spec
+
+
+def build_tray(spec, stored_bulk):
+    """[(form, data, read-back lines, summary)] for each form in the file,
+    with the data as the hub's form stores it. stored_bulk: Stored Data's
+    bulk items (item -> piece weight mg)."""
+    out = []
+    for n, f in enumerate(tray_forms(spec), 1):
+        if not isinstance(f, dict):
+            raise Fail(f"Form {n} isn't an object: {f!r}")
+        form = f.get("form")
+        if form not in TRAY_NAMES:
+            raise Fail(f"Form {n}: \"form\" must be one of {', '.join(TRAY_NAMES)} (got {form!r}).")
+        where = f"Form {n} ({TRAY_NAMES[form]})"
+        if form == "bulkCalc":
+            item = norm_item(f.get("bulkItem") or f.get("item"))
+            if not item:
+                raise Fail(f"{where}: which bulk item?")
+            stored = {norm_item(k): v for k, v in (stored_bulk or {}).items()}
+            given = num(f.get("pieceWt"), f"{where}: piece weight", allow_none=True)
+            if item in stored:
+                piece_wt, from_item = float(stored[item]), item
+                source = "from Stored Data"
+                if given is not None and float(given) != piece_wt:
+                    source += f"; not the {fmt(given)} mg given"
+            elif given is not None:
+                piece_wt, from_item, source = float(given), None, "given (not in Stored Data)"
+            else:
+                raise Fail(f"NEED_PIECE_WEIGHT {item}: Stored Data has no piece weight for {item}. "
+                           "Ask for it (mg), then add \"pieceWt\" to the form.")
+            if not piece_wt > 0:
+                raise Fail(f"{where}: the piece weight must be more than 0.")
+            bags = f.get("bags")
+            if not isinstance(bags, list) or not bags:
+                raise Fail(f"{where}: no bag weights.")
+            form_tare = tare_index(f.get("tare"), where)
+            bulks, lines, total = [], [], 0
+            for i, b in enumerate(bags, 1):
+                kg = b.get("kg", b.get("weight")) if isinstance(b, dict) else b
+                kg = num(kg, f"{where}: bag {i}'s weight")
+                t = tare_index(b.get("tare"), f"{where}, bag {i}") if isinstance(b, dict) and b.get("tare") else form_tare
+                tname, tkg = TARES[t]
+                if kg < tkg:
+                    raise Fail(f"{where}: bag {i} ({fmt(kg)} kg) weighs less than the {tname} tare ({tkg} kg). Check the weight or the tare.")
+                net, grams, th, rounded = calc_bulk(float(kg), tkg, piece_wt)
+                total += rounded
+                bulks.append({"bag": typed(kg), "tare": str(t)})
+                lines.append(f"  Bag {i}: {fmt(kg)} kg on {tname} ({tkg} kg), net {net:.1f} kg, {fmt(rounded)} TH")
+            pw = int(piece_wt) if piece_wt.is_integer() else piece_wt
+            data = {"item": item, "pieceWt": typed(piece_wt), "fromItem": from_item, "bulks": bulks,
+                    "signInitials": "", "signDate": ""}
+            head = f"Bulk Calculations: {item}, piece weight {fmt(pw)} mg ({source})"
+            lines = [head, *lines, f"  Total: {total:,} TH from {len(bulks)} bag{'s' if len(bulks) != 1 else ''}"]
+            summary = f"{item} · {len(bulks)} bag{'s' if len(bulks) != 1 else ''} · {total:,} TH"
+        elif form == "standardWork":
+            values, checks, lines, parts = {}, {}, ["Standard Work:"], []
+            for key, check, note, label in (("quality", "pdQuality", "pdQualityNote", "Quality"),
+                                            ("maintenance", "pdMaint", "pdMaintNote", "Maintenance")):
+                raw = f.get(key, f.get("mechanical") if key == "maintenance" else None)
+                text = " ".join(str(raw or "").split())
+                if text.upper() in NONE_WORDS:
+                    checks[check] = "na"
+                    lines.append(f"  {label} issues: none, marked N/A")
+                    parts.append(f"{label} N/A")
+                else:
+                    if len(text) > 200:
+                        raise Fail(f"{where}: the {label.lower()} comment is too long for its box ({len(text)} characters, 200 at most).")
+                    checks[check] = "check"
+                    values[note] = text
+                    lines.append(f"  {label} issues: ticked, comment \"{text}\"")
+                    parts.append(f"{label} ✓ {text}")
+            data = {"values": values, "checks": checks, "totalMode": "total", "woRows": [], "autoInitials": ""}
+            summary = " · ".join(parts)
+        else:
+            line = " ".join(str(f.get("line") or "").split())
+            reason = " ".join(str(f.get("reason") or f.get("comment") or "").split())
+            if not line:
+                raise Fail(f"{where}: which line?")
+            if not reason:
+                raise Fail(f"{where}: what's the reason (for the comments)?")
+            comments = wrap(reason, 95)
+            if len(comments) > 3:
+                raise Fail(f"{where}: the reason is too long for the 3 comment lines ({len(reason)} characters, about 280 at most).")
+            items = f.get("items")
+            if items is None and f.get("part"):
+                items = [{k: f.get(k) for k in ("part", "qty", "perContainer")}]
+            if not isinstance(items, list) or not items:
+                raise Fail(f"{where}: which component (part number, how many, how many per case)?")
+            if len(items) > UP_ROWS:
+                raise Fail(f"{where}: the form has {UP_ROWS} lines; {len(items)} components given.")
+            kind = " ".join(str(f.get("type") or "").split())
+            if kind and kind not in UP_TYPES:
+                raise Fail(f"{where}: type must be one of {UP_TYPES} (or left out).")
+            values, auto = {"commentLine": line}, []
+            lines = [f"Unplanned Issue: line {line}" + (f", {kind}" if kind else "")]
+            parts = []
+            for r, it in enumerate(items):
+                if not isinstance(it, dict):
+                    raise Fail(f"{where}: component {r + 1} isn't an object: {it!r}")
+                part = norm_item(it.get("part"))
+                if not part:
+                    raise Fail(f"{where}: component {r + 1} has no part number.")
+                qty = num(it.get("qty"), f"{where}: {part}'s total quantity required")
+                per = num(it.get("perContainer"), f"{where}: {part}'s quantity per container (case)")
+                containers = math.ceil(qty / per - 1e-9)
+                actual = containers * per
+                values.update({f"r{r}_part": part, f"r{r}_totalQty": fmt_qty(qty), f"r{r}_qtyPerContainer": fmt_qty(per),
+                               f"r{r}_containers": fmt_qty(containers), f"r{r}_actualQty": fmt_qty(actual)})
+                auto += [f"r{r}_containers", f"r{r}_actualQty"]
+                lines.append(f"  {part}: {fmt_qty(qty)} needed, {fmt_qty(per)} per container: "
+                             f"{fmt_qty(containers)} container{'s' if containers != 1 else ''}, {fmt_qty(actual)} in all")
+                parts.append(f"{part}: {fmt_qty(qty)}")
+            for i, text in enumerate(comments):
+                values[f"comment{i}"] = text
+            lines.append(f"  Comments: \"{reason}\"")
+            data = {"values": values, "type": kind, "auto": auto}
+            summary = " · ".join([f"Line {line}", *parts])
+        out.append((form, data, lines, summary))
+    return out
+
+
+def random_id():
+    return "".join(random.choices(string.ascii_letters + string.digits, k=20))
+
+
+def tray(path, dry_run):
+    with open(path, encoding="utf-8") as f:
+        spec = json.load(f)
+    token, uid, username = sign_in()
+    try:
+        stored = read_stored(token)
+    except Fail as err:
+        if " 403 " in str(err):
+            raise Fail(f"The database refused {username}: the Print Tray needs a Lead (or Admin/Owner) account. "
+                       "Nothing was saved.") from None
+        raise
+    built = build_tray(spec, stored.get("bulkItems", {}))
+    print(f"{'READ-BACK (nothing saved yet)' if dry_run else 'Saved to the Print Tray'} for {username}:\n")
+    for _, _, lines, _ in built:
+        print("\n".join(lines) + "\n")
+    if dry_run:
+        print("Read this back. Once it's confirmed, run the same command without --dry-run.")
+        return
+    writes, ids = [], []
+    for form, data, _, summary in built:
+        doc_id = random_id()
+        ids.append((doc_id, form, data))
+        writes.append({"update": {"name": f"{DB}/documents/{TRAY}/{doc_id}",
+                                  "fields": {"uid": encode(uid), "username": encode(username), "form": encode(form),
+                                             "data": encode(data), "source": encode("claude"),
+                                             "printedAt": encode(None), "printCount": encode(0), "signed": encode(None)}},
+                       "currentDocument": {"exists": False},
+                       "updateTransforms": [{"fieldPath": "createdAt", "setToServerValue": "REQUEST_TIME"}]})
+    try:
+        http("POST", f"{BASE}:commit", {"writes": writes}, token)
+    except Fail as err:
+        if " 403 " in str(err):
+            raise Fail(f"The database refused the Print Tray for {username}: the account must be a Lead (or "
+                       "Admin/Owner), and the Firestore rules with the Print Tray part must be published. "
+                       "Nothing was saved.") from None
+        raise
+    log = []
+    for (doc_id, form, _), (_, _, _, summary) in zip(ids, built):
+        log.append({"update": {"name": f"{DB}/documents/pk030-activity/{random_id()}",
+                               "fields": {"uid": encode(uid), "username": encode(username),
+                                          "action": encode("Added to the Print Tray"),
+                                          "detail": encode(f"{TRAY_NAMES[form]}: {summary}"[:300])}},
+                    "currentDocument": {"exists": False},
+                    "updateTransforms": [{"fieldPath": "at", "setToServerValue": "REQUEST_TIME"}]})
+    try:
+        http("POST", f"{BASE}:commit", {"writes": log}, token)
+    except Fail as err:
+        print(f"Warning: saved, but couldn't write the Activity Log: {err}", file=sys.stderr)
+    for doc_id, form, data in ids:
+        doc = http("GET", f"{BASE}/{TRAY}/{doc_id}", token=token)
+        back = {k: decode(v) for k, v in doc.get("fields", {}).items()}
+        if back.get("data") != data or back.get("form") != form:
+            raise Fail(f"Read back after saving, {TRAY_NAMES[form]} ({doc_id}) isn't as expected.")
+    print(f"Read back: {len(ids)} form{'s' if len(ids) != 1 else ''} in the Print Tray, unsigned, not printed.")
+
+
+def tray_list():
+    token, uid, username = sign_in()
+    query = {"structuredQuery": {"from": [{"collectionId": TRAY}],
+                                 "where": {"fieldFilter": {"field": {"fieldPath": "uid"}, "op": "EQUAL",
+                                                           "value": encode(uid)}}}}
+    rows = http("POST", f"{BASE}:runQuery", query, token)
+    docs = [r["document"] for r in rows if "document" in r]
+    entries = sorted(({k: decode(v) for k, v in d.get("fields", {}).items()} | {"id": d["name"].rsplit("/", 1)[-1]}
+                      for d in docs), key=lambda e: str(e.get("createdAt", "")))
+    print(f"Print Tray for {username}: {len(entries)} form{'s' if len(entries) != 1 else ''}")
+    for e in entries:
+        mark = "printed" if e.get("printedAt") else "new"
+        if e.get("signed"):
+            mark += f", signed {e['signed'].get('initials', '')}"
+        print(f"  {str(e.get('createdAt', ''))[:16].replace('T', ' ')} UTC  {TRAY_NAMES.get(e.get('form'), e.get('form'))} ({mark})")
+
+
 def main(argv):
     try:
         if len(argv) >= 2 and argv[0] == "show":
             show(argv[1])
         elif len(argv) >= 2 and argv[0] == "add":
             add(argv[1], "--dry-run" in argv[2:])
+        elif len(argv) >= 2 and argv[0] == "tray":
+            tray(argv[1], "--dry-run" in argv[2:])
+        elif argv[:1] == ["tray-list"]:
+            tray_list()
         else:
             print(__doc__.strip())
             return 2

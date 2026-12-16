@@ -744,6 +744,16 @@ function formHasEntries(values, skip = []) {
 // the form to put back.
 const FORM_DRAFT_PREFIX = "pk030_form_draft_";
 let formDraftsOff = false;
+// While a form shows a Print Tray form, what's typed goes there instead of
+// the draft: tabId -> fn(content). flushFormDraft saves anything pending now.
+const formDraftRedirects = {};
+const formDraftFlushers = {};
+function formDraftRedirect(tabId, fn) {
+  if (fn) formDraftRedirects[tabId] = fn; else delete formDraftRedirects[tabId];
+}
+function flushFormDraft(tabId) {
+  formDraftFlushers[tabId]?.();
+}
 function keepFormDraft(name, tabId, collect) {
   const key = FORM_DRAFT_PREFIX + name;
   let timer = null;
@@ -751,8 +761,13 @@ function keepFormDraft(name, tabId, collect) {
     clearTimeout(timer);
     timer = null;
     if (formDraftsOff) return;
+    if (formDraftRedirects[tabId]) {
+      formDraftRedirects[tabId](collect());
+      return;
+    }
     try { localStorage.setItem(key, JSON.stringify(collect())); } catch { /* not kept */ }
   };
+  formDraftFlushers[tabId] = () => { if (timer) write(); };
   const save = () => { if (!timer) timer = setTimeout(write, 150); };
   const tab = el(tabId);
   // Its dialogs and keyboard shortcuts count too, while the tab is open.
@@ -2317,6 +2332,7 @@ el("signOutBtn").addEventListener("click", async () => {
     saveRecords([]);
     clearDraft();
     clearFormDrafts();
+    EndOfShift.clearTray();
     StoredData.replaceAll({ leads: [], bulkItems: [], fgItems: [] });
     location.reload();
   });
@@ -2890,6 +2906,7 @@ CloudSync.start({
       saveRecords([]);
       clearForm();
       clearDraft();
+      EndOfShift.clearTray();
       StoredData.replaceAll({ leads: [], bulkItems: [], fgItems: [] });
       renderRecordsTable();
     }
@@ -2898,8 +2915,9 @@ CloudSync.start({
     document.body.dataset.role = newRole;
     renderAccess();
     // Redraws what depends on the account type (item buttons, accounts,
-    // header name).
+    // header name, the Print Tray's tabs).
     renderStoredData();
+    if (!el("eosTab").classList.contains("hidden")) EndOfShift.render();
   },
   onSignedOut() {
     currentUser = null;
@@ -2914,6 +2932,7 @@ CloudSync.start({
     localOnly = true;
     renderAccess();
     renderAccounts();
+    if (!el("eosTab").classList.contains("hidden")) EndOfShift.render();
     document.body.dataset.auth = "local";
     showSyncStatus({ state: "error", text });
   },
@@ -2936,6 +2955,9 @@ CloudSync.start({
     StoredData.replaceAll(data);
     renderStoredData();
     fillFromStoredData();
+  },
+  onTray(entries) {
+    EndOfShift.onTray(entries);
   },
   onAccounts(list) {
     accounts = list;

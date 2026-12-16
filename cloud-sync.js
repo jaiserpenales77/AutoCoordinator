@@ -4,6 +4,8 @@
 // usernames, bulk items, FG items, line rates and the cotton, desiccant and
 // allergen lists (cottonItems, desiccantItems, allergenItems) are maps in the
 // `pk030/storedData` document.
+// Each lead's Print Tray (the forms Claude fills in for them, kept 30 days)
+// is in `pk030-print-tray`, one document per form, readable only by its owner.
 // Each account has a `pk030-users/{uid}` record with its account type (role):
 // PLT (what everyone who signs up starts as) and MLT only use the forms and
 // never reach the database; Lead and up sync sheets and Stored Data; Admin and
@@ -27,6 +29,7 @@ const CloudSync = (() => {
   const SHEETS = "pk030-yield-sheets";
   const USERS = "pk030-users";
   const ACTIVITY = "pk030-activity";
+  const TRAY = "pk030-print-tray";
   // The Activity Log shows this many of the newest entries.
   const ACTIVITY_LIMIT = 1000;
   // Set once this browser's pre-sync data has been uploaded; until then a
@@ -56,6 +59,7 @@ const CloudSync = (() => {
   const storedRef = () => fs.doc(db, "pk030", "storedData");
   const adminsRef = () => fs.doc(db, "pk030", "admins");
   const userRef = uid => fs.doc(db, USERS, uid);
+  const trayRef = id => fs.doc(db, TRAY, id);
 
   // Account types, lowest first; the index is the access level.
   const ROLES = ["plt", "mlt", "lead", "admin", "owner"];
@@ -197,6 +201,22 @@ const CloudSync = (() => {
       }
       report();
     }, err => fail("Stored Data sync unavailable.", err)));
+
+    // This account's own Print Tray. Until the rules allowing it are
+    // published, it stays empty (the rest of the app is unaffected).
+    const uid = auth.currentUser?.uid;
+    if (uid) dataUnsubscribers.push(fs.onSnapshot(fs.query(fs.collection(db, TRAY), fs.where("uid", "==", uid)), snap => {
+      handlers.onTray?.(snap.docs.map(d => trayFromRemote(d.id, d.data())));
+    }, err => console.warn("Print Tray unavailable.", err)));
+  }
+
+  const millis = t => (typeof t?.toMillis === "function" ? t.toMillis() : typeof t === "number" ? t : null);
+  function trayFromRemote(id, d = {}) {
+    return { id, form: String(d.form ?? ""), data: d.data && typeof d.data === "object" ? d.data : {},
+      createdAt: millis(d.createdAt) ?? Date.now(), updatedAt: millis(d.updatedAt),
+      printedAt: millis(d.printedAt), printCount: Number(d.printCount) || 0,
+      signed: d.signed && typeof d.signed === "object" ? d.signed : null,
+      source: String(d.source ?? ""), username: String(d.username ?? "") };
   }
 
   function stopData() {
@@ -452,6 +472,10 @@ const CloudSync = (() => {
     hasUnsyncedChanges,
     saveSheet: record => write(() => fs.setDoc(sheetRef(record.id), clean(record))),
     deleteSheet: id => write(() => fs.deleteDoc(sheetRef(id))),
+    // A Print Tray form: its content, printed or signed marks (the rest, who
+    // and when it was added, never changes).
+    updateTray: (id, fields) => write(() => fs.updateDoc(trayRef(id), { ...clean(fields), updatedAt: fs.serverTimestamp() })),
+    deleteTray: id => write(() => fs.deleteDoc(trayRef(id))),
     saveStored: (field, key, value) => write(() => fs.setDoc(storedRef(),
       { [field]: { [key]: value === null ? fs.deleteField() : value } }, { merge: true })),
     signUp,

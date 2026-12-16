@@ -170,8 +170,8 @@ const BulkCalc = (() => {
           `<div class="calc-print-row ${style ?? ""}"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("")}
         ${r.needsPieceWt ? `<p class="calc-print-note">No piece weight entered, so no TH.</p>` : ""}
         <div class="calc-print-sign">
-          <div>Initial</div>
-          <div>Date</div>
+          <div><span class="calc-sign-val">${escapeHtml(el("calcSignInitials").value.trim())}</span>Initial</div>
+          <div><span class="calc-sign-val">${escapeHtml(el("calcSignDate").value.trim())}</span>Date</div>
         </div>
       </div>`).join("");
   }
@@ -211,32 +211,44 @@ const BulkCalc = (() => {
     renderStoredData();
     fillPieceWt();
   });
-  el("calcClearBtn").addEventListener("click", () => {
+  // Empties the calculator (Clear, and before loading a Print Tray form).
+  function reset() {
     el("calcBulkItem").value = "";
     el("calcPieceWt").value = "";
     delete el("calcPieceWt").dataset.fromItem;
     el("calcPieceWtHint").textContent = "";
+    el("calcSignInitials").value = "";
+    el("calcSignDate").value = "";
     bulksBox.innerHTML = "";
+  }
+  el("calcClearBtn").addEventListener("click", () => {
+    reset();
     addBulk();
   });
+  el("calcSignInitials").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase(); });
   addBulk();
 
-  // What's typed is kept as a draft (see keepFormDraft): the bulk item, piece
-  // weight and each bulk's weight and tare.
-  const draft = keepFormDraft("bulkCalc", "bulkCalcTab", () => ({
+  // The calculator's whole content (the bulk item, piece weight, each bulk's
+  // weight and tare, and the sign-off), for its draft and the Print Tray, and
+  // putting one back: load() replaces what's there.
+  const collect = () => ({
     item: el("calcBulkItem").value,
     pieceWt: el("calcPieceWt").value,
     fromItem: el("calcPieceWt").dataset.fromItem ?? null,
-    bulks: bulkRows().map(row => ({ bag: row.querySelector(".calc-bag").value, tare: row.querySelector(".calc-tare").value }))
-  }));
-  if (draft) {
-    el("calcBulkItem").value = String(draft.item ?? "");
-    el("calcPieceWt").value = String(draft.pieceWt ?? "");
-    if (draft.fromItem != null) {
-      el("calcPieceWt").dataset.fromItem = String(draft.fromItem);
-      el("calcPieceWtHint").textContent = `From Stored Data (${draft.fromItem}).`;
+    bulks: bulkRows().map(row => ({ bag: row.querySelector(".calc-bag").value, tare: row.querySelector(".calc-tare").value })),
+    signInitials: el("calcSignInitials").value,
+    signDate: el("calcSignDate").value
+  });
+  function apply(d) {
+    el("calcBulkItem").value = String(d?.item ?? "");
+    el("calcPieceWt").value = String(d?.pieceWt ?? "");
+    if (d?.fromItem != null) {
+      el("calcPieceWt").dataset.fromItem = String(d.fromItem);
+      el("calcPieceWtHint").textContent = `From Stored Data (${d.fromItem}).`;
     }
-    const bulks = Array.isArray(draft.bulks) && draft.bulks.length ? draft.bulks : [{}];
+    el("calcSignInitials").value = String(d?.signInitials ?? "");
+    el("calcSignDate").value = String(d?.signDate ?? "");
+    const bulks = Array.isArray(d?.bulks) && d.bulks.length ? d.bulks : [{}];
     bulksBox.innerHTML = "";
     bulks.forEach(b => {
       const row = addBulk();
@@ -245,10 +257,30 @@ const BulkCalc = (() => {
     });
     render();
   }
+  function load(d) {
+    reset();
+    apply(d);
+  }
+  // Sign all on the Print Tray: the report's Initial and Date lines.
+  const signData = (d, initials, date) => ({ ...d, signInitials: initials, signDate: date });
+  // A Print Tray row's one line, e.g. "BU001565 · 3 bags · 49 TH".
+  function traySummary(d) {
+    const pieceWt = parseFloat(d?.pieceWt);
+    const bulks = (Array.isArray(d?.bulks) ? d.bulks : []).filter(b => String(b?.bag ?? "").trim());
+    const results = bulks.map(b => calculate(b.bag, TARES[b.tare] ?? TARES[DEFAULT_TARE], pieceWt));
+    const done = results.length > 0 && results.every(r => r.rounded !== undefined);
+    const total = results.reduce((t, r) => t + (r.rounded ?? 0), 0);
+    return [String(d?.item ?? "").trim().toUpperCase(), bulks.length && `${bulks.length} bag${bulks.length === 1 ? "" : "s"}`,
+      done && `${total.toLocaleString("en-US")} TH`].filter(Boolean).join(" · ");
+  }
+
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("bulkCalc", "bulkCalcTab", collect);
+  if (draft) apply(draft);
   refreshItemList();
   // For the Print Tray: a bulk item or a weight entered; buildPrint makes the
   // report ready to print from there.
   const hasEntries = () => !!el("calcBulkItem").value.trim()
     || [...document.querySelectorAll("#calcBulks .calc-bag")].some(i => i.value.trim() !== "");
-  return { calculate, TARES, refreshItemList, hasEntries, buildPrint };
+  return { calculate, TARES, refreshItemList, hasEntries, buildPrint, collect, load, signData, traySummary };
 })();

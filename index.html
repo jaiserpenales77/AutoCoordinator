@@ -393,20 +393,47 @@
   <div class="page-head eos-head">
     <div>
       <h2>Print Tray</h2>
-      <p class="muted">The forms you print when the shift ends. Fill them in during the shift, then <strong>Print All</strong> prints the filled-in ones in this order, in one go; empty ones are skipped.</p>
+      <p class="muted" id="trayIntro">Forms filled in for you during the shift, filed by day (kept 30 days). Open one to check or fix it; <strong>Print new</strong> prints the ones not printed yet.</p>
+      <p class="muted hidden" id="eosIntro">The forms typed on this computer. Fill them in during the shift, then <strong>Print All</strong> prints the filled-in ones in this order, in one go; empty ones are skipped.</p>
     </div>
-    <div class="actions">
+    <div class="actions" id="trayActions">
+      <button type="button" id="traySignBtn">Sign all</button>
+      <button type="button" class="primary" id="trayPrintBtn">Print new</button>
+    </div>
+    <div class="actions hidden" id="eosActions">
       <button type="button" class="primary" id="eosPrintBtn">Print All</button>
     </div>
   </div>
+  <div class="stored-tabs tray-tabs" role="tablist" aria-label="Print Tray forms">
+    <button type="button" class="stored-tab active" role="tab" data-tray-tab="all">All<span class="stored-count" data-tray-count="all"></span></button>
+    <button type="button" class="stored-tab" role="tab" data-tray-tab="bulkCalc">Bulk Calculations<span class="stored-count" data-tray-count="bulkCalc"></span></button>
+    <button type="button" class="stored-tab" role="tab" data-tray-tab="standardWork">Standard Work<span class="stored-count" data-tray-count="standardWork"></span></button>
+    <button type="button" class="stored-tab" role="tab" data-tray-tab="unplanned">Unplanned Issues<span class="stored-count" data-tray-count="unplanned"></span></button>
+    <button type="button" class="stored-tab" role="tab" data-tray-tab="typed">Typed here<span class="stored-count" data-tray-count="typed"></span></button>
+  </div>
   <p id="eosMsg" class="form-msg" role="status"></p>
-  <section class="panel eos-panel" aria-label="Forms on the Print Tray">
+  <section class="panel tray-panel" id="trayPanel" aria-label="Forms in the Print Tray">
+    <div class="tray-sign">
+      <label for="trayInitials">Your initials for Sign all</label>
+      <input type="text" id="trayInitials" maxlength="6" autocomplete="off" spellcheck="false" placeholder="e.g. JP">
+      <small class="muted">Saved on this computer. Nothing is signed until you press <strong>Sign all</strong>.</small>
+    </div>
+    <div id="trayList"></div>
+    <p id="trayNone" class="muted tray-none hidden"></p>
+  </section>
+  <section class="panel eos-panel hidden" id="eosPanel" aria-label="Forms typed on this computer">
     <ol id="eosList" class="eos-list"></ol>
     <p id="eosNone" class="muted hidden">No forms on this tab yet. Add them below.</p>
     <div class="eos-add">
       <select id="eosAdd" aria-label="Add a form to the Print Tray"></select>
     </div>
   </section>
+</div>
+
+<!-- Shown at the top of a form while it holds a Print Tray form. -->
+<div class="tray-edit-bar hidden" id="trayEditBar" role="status">
+  <span class="tray-edit-text" id="trayEditText"></span>
+  <button type="button" id="trayEditBack">Back to Print Tray</button>
 </div>
 
 <div class="layout single-layout hidden" id="storedTab">
@@ -1090,6 +1117,18 @@
     </fieldset>
     <div id="calcBulks"></div>
     <button type="button" id="calcAddBulkBtn" class="add-btn">+ Add Another Bulk</button>
+    <fieldset class="calc-sign">
+      <legend>Sign the report</legend>
+      <div class="field-grid">
+        <label>Initial
+          <input type="text" id="calcSignInitials" autocomplete="off" spellcheck="false" maxlength="8">
+        </label>
+        <label>Date
+          <input type="text" id="calcSignDate" autocomplete="off" spellcheck="false" placeholder="MM/DD/YY" maxlength="10">
+        </label>
+      </div>
+      <small class="muted">Printed on the report's Initial and Date lines; left blank, they're signed by hand.</small>
+    </fieldset>
     <div class="actions">
       <button type="button" id="calcPrintBtn" class="primary">Print Report</button>
       <button type="button" id="calcClearBtn">Clear</button>

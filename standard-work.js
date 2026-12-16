@@ -675,13 +675,18 @@ const StandardWork = (() => {
     showMsg("swMsg", filled.length ? `Filled ${filled.join(", ")}.` : "Nothing to fill from the Yield Sheet yet.", filled.length > 0);
   });
 
-  el("swClearBtn").addEventListener("click", () => {
+  // Empties the form (Clear, and before loading a Print Tray form).
+  function reset() {
     tab.querySelectorAll("[data-field]").forEach(i => { i.value = ""; });
     state.values = {};
     state.checks = {};
     state.woRows = state.totalMode === "wo" ? [{ wo: "", bottles: "" }] : [];
     autoInitials = "";
     if (state.totalMode === "wo") renderWoRows();
+  }
+
+  el("swClearBtn").addEventListener("click", () => {
+    reset();
     render();
     el("swMsg").textContent = "";
   });
@@ -695,25 +700,49 @@ const StandardWork = (() => {
   });
   onViewShown("swTab", () => {
     renderSavedChoices();
-    // A blank sheet starts with the lead (and so their initials) filled in.
-    if (!String(state.values.leadName ?? "").trim() && knownLead()) {
+    // A blank sheet starts with the lead (and so their initials) filled in;
+    // never a Print Tray form, which is only signed with Sign all.
+    const trayForm = typeof EndOfShift !== "undefined" && EndOfShift.editingTab() === "swTab";
+    if (!trayForm && !String(state.values.leadName ?? "").trim() && knownLead()) {
       setLeadName(knownLead());
       render();
     }
     requestAnimationFrame(fitSheets);
   });
 
-  // What's typed is kept as a draft (see keepFormDraft), with the boxes
-  // ticked and how Total Bottles Produced is filled in.
-  const draft = keepFormDraft("standardWork", "swTab", () => ({ values: state.values, checks: state.checks,
-    totalMode: state.totalMode, woRows: state.woRows, autoInitials }));
-  if (draft) {
-    Object.entries(draft.values ?? {}).forEach(([id, v]) => setValue(id, String(v ?? "")));
-    state.checks = { ...(draft.checks ?? {}) };
-    autoInitials = String(draft.autoInitials ?? "");
-    state.woRows = (draft.woRows ?? []).map(r => ({ wo: String(r?.wo ?? ""), bottles: String(r?.bottles ?? "") }));
-    if (draft.totalMode === "wo") setTotalMode("wo");
+  // The form's whole content (with the boxes ticked and how Total Bottles
+  // Produced is filled in), for its draft and the Print Tray, and putting one
+  // back: load() replaces what's on the form.
+  const collect = () => ({ values: { ...state.values }, checks: { ...state.checks }, totalMode: state.totalMode,
+    woRows: state.woRows.map(r => ({ ...r })), autoInitials });
+  function apply(d) {
+    Object.entries(d?.values ?? {}).forEach(([id, v]) => setValue(id, String(v ?? "")));
+    state.checks = Object.fromEntries(Object.entries(d?.checks ?? {}).filter(([, v]) => v === "check" || v === "na"));
+    autoInitials = String(d?.autoInitials ?? "");
+    state.woRows = (Array.isArray(d?.woRows) ? d.woRows : []).map(r => ({ wo: String(r?.wo ?? ""), bottles: String(r?.bottles ?? "") }));
+    setTotalMode(d?.totalMode === "wo" ? "wo" : "total");
   }
+  function load(d) {
+    reset();
+    apply(d);
+    render();
+  }
+  // Sign all on the Print Tray: the initials in both Initials boxes, and the date.
+  const signData = (d, initials, date) => ({ ...d, autoInitials: "",
+    values: { ...(d?.values ?? {}), initials1: initials, initials2: initials, date } });
+  // A Print Tray row's one line, e.g. "Quality ✓ Caps loose · Maintenance N/A".
+  function traySummary(d) {
+    const mark = (check, note, name) => {
+      const c = d?.checks?.[check];
+      const text = String(d?.values?.[note] ?? "").replace(/\s+/g, " ").trim();
+      return c === "check" ? `${name} ✓${text ? ` ${text}` : ""}` : c === "na" ? `${name} N/A` : text ? `${name}: ${text}` : "";
+    };
+    return [mark("pdQuality", "pdQualityNote", "Quality"), mark("pdMaint", "pdMaintNote", "Maintenance")].filter(Boolean).join(" · ");
+  }
+
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("standardWork", "swTab", collect);
+  if (draft) apply(draft);
 
   render();
   renderSavedChoices();
@@ -721,5 +750,5 @@ const StandardWork = (() => {
   // initials (filled in on opening), or work orders listed.
   const hasEntries = () => formHasEntries(state.values, ["leadName", "initials1", "initials2"])
     || Object.values(state.checks).some(Boolean) || woRowsFilled().length > 0;
-  return { state, CHECKS, TEXT_FIELDS, NOTES, setTotalMode, hasEntries };
+  return { state, CHECKS, TEXT_FIELDS, NOTES, setTotalMode, hasEntries, collect, load, signData, traySummary };
 })();

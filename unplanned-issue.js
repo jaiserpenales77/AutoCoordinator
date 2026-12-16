@@ -368,11 +368,16 @@ const UnplannedIssue = (() => {
     showMsg("upMsg", `Filled Work Order # ${wo} on line${lines.length > 1 ? "s" : ""} ${lines.map(r => r + 1).join(", ")}.`);
   });
 
-  el("upClearBtn").addEventListener("click", () => {
+  // Empties the form (Clear, and before loading a Print Tray form).
+  function reset() {
     tab.querySelectorAll("[data-field]").forEach(i => { i.value = ""; });
     state.values = {};
     autoFilled.clear();
     state.type = "";
+  }
+
+  el("upClearBtn").addEventListener("click", () => {
+    reset();
     renderValues();
     el("upMsg").textContent = "";
   });
@@ -386,16 +391,35 @@ const UnplannedIssue = (() => {
   });
   onViewShown("unplannedTab", () => requestAnimationFrame(fitSheets));
 
-  // What's typed is kept as a draft (see keepFormDraft).
-  const draft = keepFormDraft("unplanned", "unplannedTab", () => ({ values: state.values, type: state.type, auto: [...autoFilled] }));
-  if (draft) {
-    Object.entries(draft.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
-    state.type = draft.type ?? "";
-    (draft.auto ?? []).forEach(id => autoFilled.add(id));
+  // The form's whole content, for its draft and the Print Tray, and putting
+  // one back: load() replaces what's on the form.
+  const collect = () => ({ values: { ...state.values }, type: state.type, auto: [...autoFilled] });
+  function apply(d) {
+    Object.entries(d?.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+    state.type = String(d?.type ?? "");
+    (Array.isArray(d?.auto) ? d.auto : []).forEach(id => autoFilled.add(id));
   }
+  function load(d) {
+    reset();
+    apply(d);
+    renderValues();
+  }
+  // Sign all on the Print Tray: the initials as Originated By, and the date.
+  const signData = (d, initials, date) => ({ ...d, values: { ...(d?.values ?? {}), originatedBy: initials, date } });
+  // A Print Tray row's one line, e.g. "Line 10 · BTL123: 2,000".
+  function traySummary(d) {
+    const v = id => String(d?.values?.[id] ?? "").trim();
+    const parts = [...Array(ROWS).keys()].map(r => [v(cellId(r, 0)), v(cellId(r, COL.totalQty))])
+      .filter(([part, qty]) => part || qty).map(([part, qty]) => [part, qty].filter(Boolean).join(": "));
+    return [v("commentLine") && `Line ${v("commentLine")}`, ...parts].filter(Boolean).join(" · ");
+  }
+
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("unplanned", "unplannedTab", collect);
+  if (draft) apply(draft);
 
   renderValues();
   // For the Print Tray: anything typed or an issue type marked.
   const hasEntries = () => formHasEntries(state.values) || !!state.type;
-  return { state, cellId, COLS, ROWS, hasEntries };
+  return { state, cellId, COLS, ROWS, hasEntries, collect, load, signData, traySummary };
 })();

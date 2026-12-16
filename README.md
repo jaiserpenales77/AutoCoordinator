@@ -183,6 +183,65 @@ type, ready to copy onto the card:
 
 ## Print Tray tab
 
+Two parts, picked with the tabs under the title: the **tray** (**All**,
+**Bulk Calculations**, **Standard Work**, **Unplanned Issues**), with the
+forms Claude fills in for you during the shift, and **Typed here**, with the
+forms typed on that computer. The tab picked is remembered on that computer.
+
+### The tray
+
+During the shift, tell Claude which form to fill in and the numbers (for
+example "bulk calc, BU001565, bags 42, 38.5 and 12.3 kilos"). Claude runs
+the form's own math, **reads it back to you**, and only after you confirm
+puts the form in your tray (`tools/pk030_db.py tray`, signed in with your own
+hub account). What it fills:
+
+- **Bulk Calculations:** the bulk item you name and each bag's weight
+  (partial bags too), on a Grey Tote unless you say another tare. The piece
+  weight is Stored Data's; if the item has none, Claude asks you for it.
+- **Standard Work:** the Quality issues and Maintenance issues boxes:
+  ticked, with what you said as the comment, or N/A when there were none.
+  Nothing else.
+- **Unplanned Issues** (a component request): each component's Part No.,
+  Total Qty. Required and Qty per Container (the form works out the
+  containers), and the line and the reason in Comments. Lot numbers and the
+  other blanks stay empty.
+
+The tray files them by day (**Today**, **Yesterday**, then the date), newest
+first, each with the time it was added, a one-line summary (e.g.
+"BU001565 · 3 bags · 49 TH") and its marks: **New** or **Printed** (with the
+time, and ×2 for a second copy), and **Signed JP** once signed. The tabs
+count the new ones. It's kept 30 days, then removed. Only you see your tray:
+each lead has their own.
+
+- **Open** shows the form on the hub's own page (its own math, layout and
+  Print), with a bar on top saying it's a Print Tray form. Anything you fix
+  there saves to that tray form; **Back to Print Tray** (or going anywhere
+  else) puts your own copy of that form, as you'd typed it, back.
+- **Print** prints that one form (**Print again** once printed, for a second
+  copy); **✕** removes it from the tray.
+- **Print new (N)** prints the forms not printed yet, in the tab shown (All:
+  every form), oldest first, each as its own Print button prints it, in one
+  print job; Ctrl+P on the tray does the same. They're then marked
+  **Printed**, so the next Print new only picks up newer ones. The browser
+  can't tell whether the print went ahead, so the message afterwards offers
+  **Didn't print? Mark them as before**. A tray form printed from its own
+  page (after Open) is marked printed too.
+- **Sign all (N):** the forms are never signed automatically. Type your
+  initials once in **Your initials for Sign all** (kept on that computer);
+  **Sign all** then asks, and puts those initials and today's date on every
+  form not printed yet: the Bulk Calculations report's Initial and Date
+  lines, both Initials boxes and the Date on Standard Work, and Originated By
+  and the Date on the Unplanned Issue. The Standard Work lead name isn't
+  filled in by itself on a tray form either.
+
+Printing and signing are in the Activity Log ("Printed the Print Tray",
+"Signed the Print Tray"), and so is each form Claude adds ("Added to the
+Print Tray") or you remove. The tray needs a Lead (or Admin/Owner) account
+and the Firestore rules below with the Print Tray part.
+
+### Typed here
+
 The forms printed when the shift ends, in one go. The tab lists them in
 order, each with its icon and code and whether it has anything in it
 (**✓ Filled in**, or **Empty · skipped**), with **Open** (go to the form to
@@ -206,10 +265,11 @@ the lead's name and initials (Standard Work, Component Transfer), PACKAGING
 (Training Sign-in Sheet) and a Time put in when clicked (Trouble Shooting).
 With nothing filled in, Print All is greyed out, and Ctrl+P on this tab
 prints a page saying nothing was printed. Each print is in the Activity Log
-("Printed the Print Tray", with the forms printed). Each account
-sees only the forms it can open (a PLT: Unplanned Issue, Bulk Return and the
-Bulk Calculator). Every form keeps a draft (see the Forms tab), so what's
-typed during the shift is still there after a reload.
+("Printed the Print Tray", with the forms printed). Each account sees only
+the forms it can open (a PLT: Unplanned Issue, Bulk Return and the Bulk
+Calculator), and PLT and MLT accounts only have Typed here. Every form
+keeps a draft (see the Forms tab), so what's typed during the shift is
+still there after a reload.
 
 ## Forms tab
 
@@ -467,7 +527,9 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   their rounded TH shows at the top of the results. Typing a Bulk Item fills
   the piece weight from Stored Data, and a new piece weight can be saved
   there. **Print Report** (or printing while it is open) prints one portrait
-  page per bulk with Initial and Date lines.
+  page per bulk with Initial and Date lines; **Sign the report** (Initial,
+  Date) prints on them when filled in, and they're left blank to sign by
+  hand otherwise.
 
 ## Admin tab
 
@@ -710,7 +772,13 @@ same Firebase Firestore database as the JDE Sched app (project
   desiccant (`desiccantItems`, FG item → "Yes" or the desiccant) and allergen
   (`allergenItems`, FG item → its code) are maps in `pk030/storedData`. JDE
   Sched's shift accounts read it too, for its estimated times and its
-  cotton, desiccant and allergen information.
+  cotton, desiccant and allergen information;
+- each Print Tray form is a document in `pk030-print-tray`: whose it is
+  (`uid`, `username`), the form (`bulkCalc`, `standardWork`, `unplanned`),
+  its content (`data`, as the hub's form keeps it), `source`, `createdAt`,
+  `updatedAt`, `printedAt` / `printCount` and `signed` (initials, date).
+  Only its owner reads or changes it; the hub removes ones older than 30
+  days.
 
 The status under the title shows **Synced**, **Saving…**, **Offline** (changes
 are kept and sent when the connection returns, even across reloads) or a
@@ -730,7 +798,8 @@ only asks for the username. **Create an account** on the sign-in screen lets
 anyone sign up with their full name, a username and a password; every new
 account starts as a **PLT** until an Admin or Owner changes it. The app remembers the sign-in on that computer.
 **Sign out** clears this computer's copies of the shared data (saved sheets,
-Stored Data and the offline cache); signing in again downloads them. If the
+Stored Data, the Print Tray, the forms' drafts and the offline cache);
+signing in again downloads them (drafts excepted). If the
 database library can't load at all (e.g. `index.html` opened from disk), the
 app runs without sign-in on that computer's own copy.
 
@@ -860,6 +929,35 @@ service cloud.firestore {
         && (isOwner() || resource.data.role != 'admin');
       allow delete: if false;
     }
+    // Print Tray: each Lead's own forms (filled in by Claude with the
+    // lead's own sign-in, through tools/pk030_db.py). Only the owner reads,
+    // changes (the form, printed and signed marks) or removes them.
+    function trayForm(d) {
+      return d.form in ['bulkCalc', 'standardWork', 'unplanned']
+        && d.data is map
+        && d.printCount is int
+        && (d.printedAt == null || d.printedAt is number)
+        && (d.signed == null || d.signed is map);
+    }
+    match /pk030-print-tray/{id} {
+      allow read, delete: if isLead() && resource.data.uid == request.auth.uid;
+      allow create: if isLead()
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'form', 'data', 'source',
+             'createdAt', 'printedAt', 'printCount', 'signed'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username()
+        && request.resource.data.source is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.printCount == 0
+        && request.resource.data.printedAt == null
+        && request.resource.data.signed == null
+        && trayForm(request.resource.data);
+      allow update: if isLead() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['data', 'printedAt', 'printCount', 'signed', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && trayForm(request.resource.data);
+    }
     // Activity log: everyone signed in adds entries as themselves; only
     // admins read it; nobody changes or deletes entries.
     match /pk030-activity/{id} {
@@ -938,9 +1036,12 @@ remove someone's access, delete (or disable) their user.
 - `stored-data.js` — leads (Admin tab), bulk piece weights, FG counts, line rates, cotton, desiccant and allergen (Stored Data tab).
 - `cloud-sync.js` — sign-in and sign-up, account types, and syncing sheets and Stored Data with Firestore.
 - `tools/pk030_db.py` — adds FG items, bulk items, line rates, cotton, desiccant and allergen to Stored Data
-  from a file in the export format, signed in as the account in
-  `PK030_USERNAME` / `PK030_PASSWORD` (add-only, with Activity Log entries);
-  used by Claude Code sessions (see `CLAUDE.md`).
+  from a file in the export format, and fills Print Tray forms (`tray`, with
+  a `--dry-run` read-back that runs the forms' own math; `tray-list`),
+  signed in as the account in `PK030_USERNAME` / `PK030_PASSWORD` (add-only,
+  with Activity Log entries); used by Claude Code sessions (see `CLAUDE.md`).
+- `end-of-shift.js` — the Print Tray tab: the tray (sub-tabs, Open, Print
+  new, Sign all) and Typed here.
 - `CLAUDE.md` — instructions Claude Code reads at the start of each session.
 - `assets/pharmavite-logo.png` — logo taken from the workbook.
 - `assets/vendor/firebase/` — Firebase JS SDK 12.19.0 app, Firestore and Auth
