@@ -703,9 +703,21 @@ const StandardWork = (() => {
     requestAnimationFrame(fitSheets);
   });
 
+  // What's typed is kept as a draft (see keepFormDraft), with the boxes
+  // ticked and how Total Bottles Produced is filled in.
+  const draft = keepFormDraft("standardWork", "swTab", () => ({ values: state.values, checks: state.checks,
+    totalMode: state.totalMode, woRows: state.woRows, autoInitials }));
+  if (draft) {
+    Object.entries(draft.values ?? {}).forEach(([id, v]) => setValue(id, String(v ?? "")));
+    state.checks = { ...(draft.checks ?? {}) };
+    autoInitials = String(draft.autoInitials ?? "");
+    state.woRows = (draft.woRows ?? []).map(r => ({ wo: String(r?.wo ?? ""), bottles: String(r?.bottles ?? "") }));
+    if (draft.totalMode === "wo") setTotalMode("wo");
+  }
+
   render();
   renderSavedChoices();
-  // For End of Shift: anything typed or ticked besides the lead and their
+  // For the Print Tray: anything typed or ticked besides the lead and their
   // initials (filled in on opening), or work orders listed.
   const hasEntries = () => formHasEntries(state.values, ["leadName", "initials1", "initials2"])
     || Object.values(state.checks).some(Boolean) || woRowsFilled().length > 0;

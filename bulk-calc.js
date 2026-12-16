@@ -220,8 +220,33 @@ const BulkCalc = (() => {
     addBulk();
   });
   addBulk();
+
+  // What's typed is kept as a draft (see keepFormDraft): the bulk item, piece
+  // weight and each bulk's weight and tare.
+  const draft = keepFormDraft("bulkCalc", "bulkCalcTab", () => ({
+    item: el("calcBulkItem").value,
+    pieceWt: el("calcPieceWt").value,
+    fromItem: el("calcPieceWt").dataset.fromItem ?? null,
+    bulks: bulkRows().map(row => ({ bag: row.querySelector(".calc-bag").value, tare: row.querySelector(".calc-tare").value }))
+  }));
+  if (draft) {
+    el("calcBulkItem").value = String(draft.item ?? "");
+    el("calcPieceWt").value = String(draft.pieceWt ?? "");
+    if (draft.fromItem != null) {
+      el("calcPieceWt").dataset.fromItem = String(draft.fromItem);
+      el("calcPieceWtHint").textContent = `From Stored Data (${draft.fromItem}).`;
+    }
+    const bulks = Array.isArray(draft.bulks) && draft.bulks.length ? draft.bulks : [{}];
+    bulksBox.innerHTML = "";
+    bulks.forEach(b => {
+      const row = addBulk();
+      row.querySelector(".calc-bag").value = String(b?.bag ?? "");
+      if (TARES[b?.tare]) row.querySelector(".calc-tare").value = String(b.tare);
+    });
+    render();
+  }
   refreshItemList();
-  // For End of Shift: a bulk item or a weight entered; buildPrint makes the
+  // For the Print Tray: a bulk item or a weight entered; buildPrint makes the
   // report ready to print from there.
   const hasEntries = () => !!el("calcBulkItem").value.trim()
     || [...document.querySelectorAll("#calcBulks .calc-bag")].some(i => i.value.trim() !== "");

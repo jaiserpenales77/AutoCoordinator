@@ -374,13 +374,26 @@ const BulkReturn = (() => {
   });
   onViewShown("bulkReturnTab", () => requestAnimationFrame(fitSheet));
 
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("bulkReturn", "bulkReturnTab", () => state);
+  if (draft) {
+    Object.entries(draft.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+    state.choices.returnReason = draft.choices?.returnReason ?? "";
+    state.choices.rejectReason = draft.choices?.rejectReason ?? "";
+    state.extra = (draft.extra ?? []).map(b => ({ lot: String(b?.lot ?? ""), qty: String(b?.qty ?? "") }));
+    state.sameLot = !!draft.sameLot;
+    el("brSameLot").checked = state.sameLot;
+    renderExtras();
+    renderCircles();
+  }
+
   // For the Activity Log: how many bulks (pages) a print holds.
   const summary = () => {
     const n = 1 + filledExtras().length;
     return n > 1 ? `${n} bulks` : "";
   };
 
-  // For End of Shift: anything typed, a reason circled or another bulk listed.
+  // For the Print Tray: anything typed, a reason circled or another bulk listed.
   const hasEntries = () => formHasEntries(state.values) || !!state.choices.returnReason || !!state.choices.rejectReason || filledExtras().length > 0;
   return { state, BLANKS, CELLS, CHOICES, summary, hasEntries };
 })();

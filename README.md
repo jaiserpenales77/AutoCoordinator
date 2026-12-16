@@ -139,7 +139,7 @@ multiple work orders, alongside fillable, printable copies of the paper forms
 ## Layout
 
 A dark **sidebar** on the left holds the sections: **Yield Sheet**, **Forms**,
-**End of Shift** and **Stored Data**, then, for Admins and Owners, an **Admin** group with
+**Print Tray** and **Stored Data**, then, for Admins and Owners, an **Admin** group with
 **Accounts & Leads** (the Admin tab) and **Activity Log**. Its bottom shows
 the sync status, who is signed in (name, initials and account type), **Sign
 out** and the theme button. A slim **top bar** says where you are, e.g.
@@ -155,8 +155,8 @@ Data list filtered to it; a saved sheet opens the Saved sheets panel
 filtered to its WO. Only what the account can open is listed.
 
 On tablets (up to 1100 px wide) the sidebar keeps just its icons. On phones
-(up to 760 px) the sections become a **bottom bar** (Yield, Forms, Data,
-Accounts, Activity) and the sync dot, sign-out and theme buttons move to the
+(up to 760 px) the sections become a **bottom bar** (Yield, Forms, Print Tray,
+Data, Accounts, Activity) and the sync dot, sign-out and theme buttons move to the
 top bar. Printouts never show any of it.
 
 ## Light and dark theme
@@ -181,7 +181,7 @@ type, ready to copy onto the card:
 | Bulk Rejected / Bulk Returned | Bulk Rejected / Bulk Returned |
 | Total Bottles Yielded | Total Bottles Produced |
 
-## End of Shift tab
+## Print Tray tab
 
 The forms printed when the shift ends, in one go. The tab lists them in
 order, each with its icon and code and whether it has anything in it
@@ -206,10 +206,10 @@ the lead's name and initials (Standard Work, Component Transfer), PACKAGING
 (Training Sign-in Sheet) and a Time put in when clicked (Trouble Shooting).
 With nothing filled in, Print All is greyed out, and Ctrl+P on this tab
 prints a page saying nothing was printed. Each print is in the Activity Log
-("Printed the End of Shift forms", with the forms printed). Each account
+("Printed the Print Tray", with the forms printed). Each account
 sees only the forms it can open (a PLT: Unplanned Issue, Bulk Return and the
-Bulk Calculator). As with every form, what's typed stays until the page is
-reloaded.
+Bulk Calculator). Every form keeps a draft (see the Forms tab), so what's
+typed during the shift is still there after a reload.
 
 ## Forms tab
 
@@ -228,7 +228,17 @@ Clear, Print, ...). On computers and tablets the toolbar stays in view while
 the form scrolls. The form opened last is listed under **Forms** in the
 sidebar, to get back to it from anywhere, and the top bar's **Forms** goes
 back to the list. What's typed in a form stays there while switching between
-forms and sections (until the page is reloaded).
+forms and sections.
+
+**Drafts:** like the yield sheet, every form (and the Bulk Calculator) keeps
+what's typed on that computer, so a reload or a closed tab picks up where it
+left off. It's saved a moment after each change (and right away when the
+page is left), with everything the form holds: the boxes ticked or circled,
+Bulk Return's extra bulks and "same lot", Standard Work's work order list,
+the Rotation Schedule's "stays put" and extra people, whether the Training
+Sign-in Sheet prints page 2, and each bulk of the Bulk Calculator. A form's
+**Clear** empties its draft, and signing out removes them all. Drafts stay
+on that computer only; nothing goes to the database.
 
 On every paper form, an entry too long for its box shrinks to fit, the same
 way on screen and on the printout (down to 5 pt on the Unplanned Issue form,

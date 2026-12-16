@@ -218,8 +218,16 @@ const PulseCheck = (() => {
   });
   onViewShown("pcTab", () => requestAnimationFrame(fitSheet));
 
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("pulseCheck", "pcTab", () => ({ values: state.values }));
+  Object.entries(draft?.values ?? {}).forEach(([id, value]) => {
+    state.values[id] = String(value ?? "");
+    const input = sheet.querySelector(`[data-field="${id}"]`);
+    if (input) input.value = state.values[id];
+  });
+
   render();
-  // For End of Shift: anything typed.
+  // For the Print Tray: anything typed.
   const hasEntries = () => formHasEntries(state.values);
   return { state, FIELDS, hasEntries };
 })();

@@ -386,8 +386,16 @@ const UnplannedIssue = (() => {
   });
   onViewShown("unplannedTab", () => requestAnimationFrame(fitSheets));
 
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("unplanned", "unplannedTab", () => ({ values: state.values, type: state.type, auto: [...autoFilled] }));
+  if (draft) {
+    Object.entries(draft.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+    state.type = draft.type ?? "";
+    (draft.auto ?? []).forEach(id => autoFilled.add(id));
+  }
+
   renderValues();
-  // For End of Shift: anything typed or an issue type marked.
+  // For the Print Tray: anything typed or an issue type marked.
   const hasEntries = () => formHasEntries(state.values) || !!state.type;
   return { state, cellId, COLS, ROWS, hasEntries };
 })();

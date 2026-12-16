@@ -285,8 +285,15 @@ const Troubleshooting = (() => {
     return [where, v("problem")].filter(Boolean).join(": ").slice(0, 200);
   }
 
+  // What's typed is kept as a draft (see keepFormDraft), with the cause circled.
+  const draft = keepFormDraft("troubleshooting", "tsTab", () => state);
+  if (draft) {
+    Object.entries(draft.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+    state.cause = Number(draft.cause) || 0;
+  }
+
   render();
-  // For End of Shift: anything typed besides Time (filled in on clicking it),
+  // For the Print Tray: anything typed besides Time (filled in on clicking it),
   // or a cause circled.
   const hasEntries = () => formHasEntries(state.values, ["time"]) || !!state.cause;
   return { state, FIELDS, summary, hasEntries };

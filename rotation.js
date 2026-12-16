@@ -602,8 +602,20 @@ const Rotation = (() => {
       .filter(Boolean).join(", ");
   }
 
+  // What's typed is kept as a draft (see keepFormDraft): the sheet, the
+  // marked boxes, who stays put and the extra people.
+  const draft = keepFormDraft("rotation", "rotTab", snapshot);
+  if (draft) {
+    Object.entries(draft.values ?? {}).forEach(([id, v]) => setValue(id, String(v ?? "")));
+    (draft.checks ?? []).forEach(id => state.checks.add(id));
+    (draft.stays ?? []).forEach(r => stays.add(Number(r)));
+    el("rotExtras").value = String(draft.extras ?? "");
+    renderStays();
+    renderSkills();
+  }
+
   render();
-  // For End of Shift: anything typed or a box marked.
+  // For the Print Tray: anything typed or a box marked.
   const hasEntries = () => formHasEntries(state.values) || state.checks.size > 0;
   return { state, FIELDS, plan, summary, hasEntries };
 })();

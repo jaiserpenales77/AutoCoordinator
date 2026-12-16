@@ -469,8 +469,23 @@ const TrainingSignIn = (() => {
   }
 
   Object.entries(DEFAULTS).forEach(([id, value]) => setValue(id, value));
+
+  // What's typed is kept as a draft (see keepFormDraft), with the marks and
+  // whether page 2 prints.
+  const draft = keepFormDraft("training", "trainingTab", () => ({ values: state.values, delivery: state.delivery,
+    training: state.training, typed: [...typed], recentTimes, calculated, page2: el("trPage2").checked }));
+  if (draft) {
+    Object.entries(draft.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+    state.delivery = draft.delivery ?? "";
+    state.training = draft.training ?? "";
+    (draft.typed ?? []).forEach(id => typed.add(id));
+    recentTimes = (draft.recentTimes ?? []).filter(id => TIMES.includes(id)).slice(-2);
+    calculated = TIMES.includes(draft.calculated) ? draft.calculated : null;
+    if (typeof draft.page2 === "boolean") el("trPage2").checked = draft.page2;
+  }
+
   render();
-  // For End of Shift: anything typed besides Department (PACKAGING), or a
+  // For the Print Tray: anything typed besides Department (PACKAGING), or a
   // delivery method or training type marked.
   const hasEntries = () => formHasEntries(state.values, ["department"]) || !!state.delivery || !!state.training;
   return { state, FIELDS, summary, hasEntries };

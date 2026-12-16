@@ -1,4 +1,5 @@
-// End of Shift tab: the forms printed when the shift ends. Each form is filled
+// Print Tray tab (file and ids still say end of shift / eos): the forms
+// printed when the shift ends. Each form is filled
 // in on its own page during the shift; this tab lists the chosen forms (in an
 // order the lead sets, kept on this computer) with whether each has anything
 // in it, and Print All prints the filled-in ones in that order as one print
@@ -58,7 +59,7 @@ const EndOfShift = (() => {
           <button type="button" data-eos-open="${id}">Open</button>
           <button type="button" class="icon-close" data-eos-move="-1" aria-label="Move ${escapeHtml(f.name)} up" title="Move up"${i === 0 ? " disabled" : ""}>↑</button>
           <button type="button" class="icon-close" data-eos-move="1" aria-label="Move ${escapeHtml(f.name)} down" title="Move down"${i === ids.length - 1 ? " disabled" : ""}>↓</button>
-          <button type="button" class="icon-close" data-eos-remove aria-label="Take ${escapeHtml(f.name)} off End of Shift" title="Take off this tab">✕</button>
+          <button type="button" class="icon-close" data-eos-remove aria-label="Take ${escapeHtml(f.name)} off the Print Tray" title="Take off this tab">✕</button>
         </span>
       </li>`;
     }).join("");
@@ -138,10 +139,10 @@ const EndOfShift = (() => {
     if (el("eosTab").classList.contains("hidden")) return;
     if (prepare().length) {
       document.body.dataset.print = "endOfShift";
-      logActivity("Printed the End of Shift forms", summary());
+      logActivity("Printed the Print Tray", summary());
     } else {
       document.body.dataset.print = "blocked";
-      el("printBlocked").innerHTML = "<h1>Nothing printed</h1><p>The forms on the End of Shift tab are empty.</p>";
+      el("printBlocked").innerHTML = "<h1>Nothing printed</h1><p>The forms on the Print Tray are empty.</p>";
     }
   });
   window.addEventListener("afterprint", () => {

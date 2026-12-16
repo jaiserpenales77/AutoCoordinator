@@ -1392,7 +1392,7 @@ table.calc-steps tr.final th, table.calc-steps tr.final td {
   body[data-print="pulseCheck"] .print-sheet,
   body[data-print="blocked"] .print-sheet,
   body[data-print="endOfShift"] .print-sheet { display: none !important; }
-  /* End of Shift: the filled-in forms' print copies, one after another, each
+  /* Print Tray: the filled-in forms' print copies, one after another, each
      starting on a new page. */
   body[data-print="endOfShift"] .eos-on { display: block !important; }
   body[data-print="endOfShift"] .eos-on ~ .eos-on { break-before: page; }
@@ -2173,7 +2173,7 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
   .sw-wo-sum { margin-left: 0; width: 100%; }
 }
 
-/* End of Shift: the forms printed when the shift ends. */
+/* Print Tray: the forms printed when the shift ends. */
 .eos-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .eos-head .actions { margin-top: 0; }
 .eos-head #eosPrintBtn { min-height: 44px; padding: 0 22px; font-size: 1rem; }

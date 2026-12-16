@@ -276,8 +276,12 @@ const ComponentTransfer = (() => {
     return [[what, (from || to) && `${from || "?"} → ${to || "?"}`].filter(Boolean).join(": "), uir].filter(Boolean).join("; ");
   }
 
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("componentTransfer", "ctTab", () => ({ values: state.values }));
+  Object.entries(draft?.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+
   render();
-  // For End of Shift: anything typed besides the lead (filled in on opening).
+  // For the Print Tray: anything typed besides the lead (filled in on opening).
   const hasEntries = () => formHasEntries(state.values, ["lead"]);
   return { state, FIELDS, summary, hasEntries };
 })();

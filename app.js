@@ -730,10 +730,50 @@ const FOOTER_NOTE = "For Pharmavite internal use, only. ";
 
 // Whether a form has anything typed in it, apart from what it fills in by
 // itself (a date when its box is clicked, the lead's name, ...): those keys
-// are `skip`, and any key with "date" in it. Used by End of Shift to skip
+// are `skip`, and any key with "date" in it. Used by the Print Tray to skip
 // empty forms.
 function formHasEntries(values, skip = []) {
   return Object.entries(values ?? {}).some(([k, v]) => !/date/i.test(k) && !skip.includes(k) && String(v ?? "").trim() !== "");
+}
+
+// The paper forms keep what's typed on this computer, like the yield sheet:
+// a reload or a closed tab doesn't lose it. A form's draft is saved shortly
+// after anything is typed, picked or clicked on its tab (and right away when
+// the page is left); its Clear empties it, and sign-out removes them all.
+// `collect` returns what to keep; the saved draft (or null) is returned for
+// the form to put back.
+const FORM_DRAFT_PREFIX = "pk030_form_draft_";
+let formDraftsOff = false;
+function keepFormDraft(name, tabId, collect) {
+  const key = FORM_DRAFT_PREFIX + name;
+  let timer = null;
+  const write = () => {
+    clearTimeout(timer);
+    timer = null;
+    if (formDraftsOff) return;
+    try { localStorage.setItem(key, JSON.stringify(collect())); } catch { /* not kept */ }
+  };
+  const save = () => { if (!timer) timer = setTimeout(write, 150); };
+  const tab = el(tabId);
+  // Its dialogs and keyboard shortcuts count too, while the tab is open.
+  ["input", "change", "click", "keyup"].forEach(type => document.addEventListener(type, () => {
+    if (!tab.classList.contains("hidden")) save();
+  }));
+  addEventListener("pagehide", () => { if (timer) write(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && timer) write(); });
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return saved && typeof saved === "object" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+// Signing out: nothing more is saved before the page reloads.
+function clearFormDrafts() {
+  formDraftsOff = true;
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith(FORM_DRAFT_PREFIX)).forEach(k => localStorage.removeItem(k));
+  } catch { /* nothing kept */ }
 }
 
 function escapeHtml(s) {
@@ -2276,6 +2316,7 @@ el("signOutBtn").addEventListener("click", async () => {
   await CloudSync.signOut(() => {
     saveRecords([]);
     clearDraft();
+    clearFormDrafts();
     StoredData.replaceAll({ leads: [], bulkItems: [], fgItems: [] });
     location.reload();
   });
@@ -2571,7 +2612,7 @@ const PRINT_ACTIONS = {
   tsTab: "Printed a Trouble Shooting Template",
   pcTab: "Printed a Pulse Check Conversation sheet",
   bulkCalcTab: "Printed a Bulk Calculator report",
-  eosTab: "Printed the End of Shift forms"
+  eosTab: "Printed the Print Tray"
 };
 window.addEventListener("beforeprint", () => {
   const open = VIEWS.find(v => !el(v).classList.contains("hidden"));
@@ -2582,7 +2623,7 @@ window.addEventListener("beforeprint", () => {
       : open === "trainingTab" && typeof TrainingSignIn !== "undefined" ? TrainingSignIn.summary()
       : open === "tsTab" && typeof Troubleshooting !== "undefined" ? Troubleshooting.summary()
       : open === "bulkReturnTab" && typeof BulkReturn !== "undefined" ? BulkReturn.summary() : "";
-    // End of Shift logs its own print (end-of-shift.js), with what it held.
+    // The Print Tray logs its own print (end-of-shift.js), with what it held.
     if (open === "eosTab") return;
     logActivity(PRINT_ACTIONS[open], item);
   } else if (document.body.dataset.print !== "blocked") {

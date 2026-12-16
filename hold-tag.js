@@ -266,8 +266,12 @@ const HoldTag = (() => {
   });
   onViewShown("holdTab", () => requestAnimationFrame(fitSheet));
 
+  // What's typed is kept as a draft (see keepFormDraft).
+  const draft = keepFormDraft("holdTag", "holdTab", () => ({ values: state.values }));
+  Object.entries(draft?.values ?? {}).forEach(([id, value]) => setValue(id, String(value ?? "")));
+
   renderValues();
-  // For End of Shift: anything typed.
+  // For the Print Tray: anything typed.
   const hasEntries = () => formHasEntries(state.values);
   return { state, FIELDS, hasEntries };
 })();
