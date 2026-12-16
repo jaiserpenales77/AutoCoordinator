@@ -32,6 +32,9 @@
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
       <span class="lbl" data-short="Forms">Forms</span></button>
     <button type="button" class="side-sub hidden" id="sideOpenForm"></button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="eosTab" title="End of Shift">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>
+      <span class="lbl" data-short="Shift end">End of Shift</span></button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="storedTab" title="Stored Data">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
       <span class="lbl" data-short="Data">Stored Data</span></button>
@@ -385,6 +388,26 @@
     <p id="noRecordsMsg" class="muted hidden">No saved yield sheets yet.</p>
   </dialog>
 </main>
+
+<div class="layout single-layout hidden" id="eosTab">
+  <div class="page-head eos-head">
+    <div>
+      <h2>End of Shift</h2>
+      <p class="muted">The forms you print when the shift ends. Fill them in during the shift, then <strong>Print All</strong> prints the filled-in ones in this order, in one go; empty ones are skipped.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="eosPrintBtn">Print All</button>
+    </div>
+  </div>
+  <p id="eosMsg" class="form-msg" role="status"></p>
+  <section class="panel eos-panel" aria-label="Forms on End of Shift">
+    <ol id="eosList" class="eos-list"></ol>
+    <p id="eosNone" class="muted hidden">No forms on this tab yet. Add them below.</p>
+    <div class="eos-add">
+      <select id="eosAdd" aria-label="Add a form to End of Shift"></select>
+    </div>
+  </section>
+</div>
 
 <div class="layout single-layout hidden" id="storedTab">
   <div class="page-head stored-head">
@@ -1140,5 +1163,6 @@
 <script src="training-signin.js"></script>
 <script src="troubleshooting.js"></script>
 <script src="pulse-check.js"></script>
+<script src="end-of-shift.js"></script>
 </body>
 </html>

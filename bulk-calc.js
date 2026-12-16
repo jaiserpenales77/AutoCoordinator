@@ -221,5 +221,9 @@ const BulkCalc = (() => {
   });
   addBulk();
   refreshItemList();
-  return { calculate, TARES, refreshItemList };
+  // For End of Shift: a bulk item or a weight entered; buildPrint makes the
+  // report ready to print from there.
+  const hasEntries = () => !!el("calcBulkItem").value.trim()
+    || [...document.querySelectorAll("#calcBulks .calc-bag")].some(i => i.value.trim() !== "");
+  return { calculate, TARES, refreshItemList, hasEntries, buildPrint };
 })();

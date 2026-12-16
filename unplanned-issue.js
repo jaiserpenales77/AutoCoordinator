@@ -387,5 +387,7 @@ const UnplannedIssue = (() => {
   onViewShown("unplannedTab", () => requestAnimationFrame(fitSheets));
 
   renderValues();
-  return { state, cellId, COLS, ROWS };
+  // For End of Shift: anything typed or an issue type marked.
+  const hasEntries = () => formHasEntries(state.values) || !!state.type;
+  return { state, cellId, COLS, ROWS, hasEntries };
 })();

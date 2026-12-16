@@ -1390,7 +1390,13 @@ table.calc-steps tr.final th, table.calc-steps tr.final td {
   body[data-print="training"] .print-sheet,
   body[data-print="troubleshooting"] .print-sheet,
   body[data-print="pulseCheck"] .print-sheet,
-  body[data-print="blocked"] .print-sheet { display: none !important; }
+  body[data-print="blocked"] .print-sheet,
+  body[data-print="endOfShift"] .print-sheet { display: none !important; }
+  /* End of Shift: the filled-in forms' print copies, one after another, each
+     starting on a new page. */
+  body[data-print="endOfShift"] .eos-on { display: block !important; }
+  body[data-print="endOfShift"] .eos-on ~ .eos-on { break-before: page; }
+  body[data-print="endOfShift"] .pc-print.eos-on { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body[data-print="blocked"] .print-blocked { display: block; }
   body[data-print="componentTransfer"] .ct-print { display: block; }
   body[data-print="rotation"] .rot-print { display: block; }
@@ -2165,4 +2171,41 @@ label.from-import::after { content: "JDE"; position: absolute; top: 0; right: 0;
 .br-input.sw-total-sum:focus { outline: none; }
 @media (max-width: 760px) {
   .sw-wo-sum { margin-left: 0; width: 100%; }
+}
+
+/* End of Shift: the forms printed when the shift ends. */
+.eos-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.eos-head .actions { margin-top: 0; }
+.eos-head #eosPrintBtn { min-height: 44px; padding: 0 22px; font-size: 1rem; }
+#eosMsg:empty { display: none; }
+#eosTab { gap: 16px; }
+.eos-list { margin: 0; padding: 0; list-style: none; counter-reset: eos; }
+.eos-row {
+  display: grid;
+  grid-template-columns: 26px 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+  counter-increment: eos;
+}
+.eos-row::before { content: counter(eos); color: var(--hint); font-weight: 700; text-align: center; }
+.eos-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.eos-icon .ico { width: 22px; height: 22px; }
+.eos-name { display: flex; flex-direction: column; min-width: 0; }
+.eos-name strong { font-size: 1rem; }
+.eos-name small { color: var(--muted); font-size: 0.78rem; }
+.eos-status { padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.eos-status.filled { background: var(--ok-bg); color: var(--ok-text); }
+.eos-status.empty { background: var(--info-bg); color: var(--muted); font-weight: 600; }
+.eos-tools { display: flex; align-items: center; gap: 6px; }
+.eos-tools button { min-height: 36px; }
+.eos-tools .icon-close { width: 36px; height: 36px; padding: 0; }
+.eos-tools .icon-close:disabled { opacity: 0.35; }
+.eos-add { margin-top: 14px; }
+.eos-add select { min-height: 40px; }
+@media (max-width: 760px) {
+  .eos-row { grid-template-columns: 22px 40px minmax(0, 1fr); }
+  .eos-status { grid-column: 3; justify-self: start; }
+  .eos-tools { grid-column: 1 / -1; justify-content: flex-end; }
 }

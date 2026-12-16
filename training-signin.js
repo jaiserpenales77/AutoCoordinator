@@ -470,5 +470,8 @@ const TrainingSignIn = (() => {
 
   Object.entries(DEFAULTS).forEach(([id, value]) => setValue(id, value));
   render();
-  return { state, FIELDS, summary };
+  // For End of Shift: anything typed besides Department (PACKAGING), or a
+  // delivery method or training type marked.
+  const hasEntries = () => formHasEntries(state.values, ["department"]) || !!state.delivery || !!state.training;
+  return { state, FIELDS, summary, hasEntries };
 })();

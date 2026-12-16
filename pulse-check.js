@@ -219,5 +219,7 @@ const PulseCheck = (() => {
   onViewShown("pcTab", () => requestAnimationFrame(fitSheet));
 
   render();
-  return { state, FIELDS };
+  // For End of Shift: anything typed.
+  const hasEntries = () => formHasEntries(state.values);
+  return { state, FIELDS, hasEntries };
 })();

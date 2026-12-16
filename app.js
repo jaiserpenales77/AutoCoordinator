@@ -24,8 +24,8 @@ let localOnly = false;
 const ROLE_ORDER = ["plt", "mlt", "lead", "admin", "owner"];
 const ROLE_LABELS = { plt: "PLT", mlt: "MLT", lead: "Lead", admin: "Admin", owner: "Owner" };
 const LIMITED_VIEWS = {
-  plt: ["formsTab", "unplannedTab", "bulkReturnTab", "bulkCalcTab"],
-  mlt: ["formsTab", "unplannedTab", "bulkReturnTab", "swTab", "ctTab", "trainingTab", "tsTab", "pcTab", "rotTab", "bulkCalcTab"]
+  plt: ["formsTab", "eosTab", "unplannedTab", "bulkReturnTab", "bulkCalcTab"],
+  mlt: ["formsTab", "eosTab", "unplannedTab", "bulkReturnTab", "swTab", "ctTab", "trainingTab", "tsTab", "pcTab", "rotTab", "bulkCalcTab"]
 };
 // Views only Admins and Owners open.
 const ADMIN_VIEWS = ["adminTab", "activityTab"];
@@ -727,6 +727,14 @@ const XL_COL_WIDTHS_PT = [48, 65.25, 138.75, 98.25, 123, 37.5, 108.75, 161.25];
 const PARTIAL_PALLET_TEXT =
   "Partial Pallet Configuration:_________________________________________________ By:___________  Date:_________________";
 const FOOTER_NOTE = "For Pharmavite internal use, only. ";
+
+// Whether a form has anything typed in it, apart from what it fills in by
+// itself (a date when its box is clicked, the lead's name, ...): those keys
+// are `skip`, and any key with "date" in it. Used by End of Shift to skip
+// empty forms.
+function formHasEntries(values, skip = []) {
+  return Object.entries(values ?? {}).some(([k, v]) => !/date/i.test(k) && !skip.includes(k) && String(v ?? "").trim() !== "");
+}
 
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, ch =>
@@ -2562,7 +2570,8 @@ const PRINT_ACTIONS = {
   trainingTab: "Printed a Training Sign-in Sheet",
   tsTab: "Printed a Trouble Shooting Template",
   pcTab: "Printed a Pulse Check Conversation sheet",
-  bulkCalcTab: "Printed a Bulk Calculator report"
+  bulkCalcTab: "Printed a Bulk Calculator report",
+  eosTab: "Printed the End of Shift forms"
 };
 window.addEventListener("beforeprint", () => {
   const open = VIEWS.find(v => !el(v).classList.contains("hidden"));
@@ -2573,6 +2582,8 @@ window.addEventListener("beforeprint", () => {
       : open === "trainingTab" && typeof TrainingSignIn !== "undefined" ? TrainingSignIn.summary()
       : open === "tsTab" && typeof Troubleshooting !== "undefined" ? Troubleshooting.summary()
       : open === "bulkReturnTab" && typeof BulkReturn !== "undefined" ? BulkReturn.summary() : "";
+    // End of Shift logs its own print (end-of-shift.js), with what it held.
+    if (open === "eosTab") return;
     logActivity(PRINT_ACTIONS[open], item);
   } else if (document.body.dataset.print !== "blocked") {
     // Every other tab prints the yield sheet.

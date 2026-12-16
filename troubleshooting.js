@@ -286,5 +286,8 @@ const Troubleshooting = (() => {
   }
 
   render();
-  return { state, FIELDS, summary };
+  // For End of Shift: anything typed besides Time (filled in on clicking it),
+  // or a cause circled.
+  const hasEntries = () => formHasEntries(state.values, ["time"]) || !!state.cause;
+  return { state, FIELDS, summary, hasEntries };
 })();

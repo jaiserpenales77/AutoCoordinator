@@ -277,5 +277,7 @@ const ComponentTransfer = (() => {
   }
 
   render();
-  return { state, FIELDS, summary };
+  // For End of Shift: anything typed besides the lead (filled in on opening).
+  const hasEntries = () => formHasEntries(state.values, ["lead"]);
+  return { state, FIELDS, summary, hasEntries };
 })();

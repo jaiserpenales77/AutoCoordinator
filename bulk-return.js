@@ -380,5 +380,7 @@ const BulkReturn = (() => {
     return n > 1 ? `${n} bulks` : "";
   };
 
-  return { state, BLANKS, CELLS, CHOICES, summary };
+  // For End of Shift: anything typed, a reason circled or another bulk listed.
+  const hasEntries = () => formHasEntries(state.values) || !!state.choices.returnReason || !!state.choices.rejectReason || filledExtras().length > 0;
+  return { state, BLANKS, CELLS, CHOICES, summary, hasEntries };
 })();

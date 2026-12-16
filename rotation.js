@@ -603,5 +603,7 @@ const Rotation = (() => {
   }
 
   render();
-  return { state, FIELDS, plan, summary };
+  // For End of Shift: anything typed or a box marked.
+  const hasEntries = () => formHasEntries(state.values) || state.checks.size > 0;
+  return { state, FIELDS, plan, summary, hasEntries };
 })();

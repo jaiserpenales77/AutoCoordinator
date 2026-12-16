@@ -52,7 +52,8 @@ other way.
   check before printing), and one file per form (`bulk-return.js`,
   `unplanned-issue.js`, `hold-tag.js`, `standard-work.js`,
   `component-transfer.js`, `training-signin.js`, `troubleshooting.js`,
-  `pulse-check.js`, `rotation.js`, `bulk-calc.js`).
+  `pulse-check.js`, `rotation.js`, `bulk-calc.js`), and `end-of-shift.js`
+  (the End of Shift tab: prints the chosen filled-in forms together).
 - Keep README.md up to date with each change.
 - The Firestore rules are kept in README.md and pasted into the Firebase console
   by the owner. They also hold the JDE Sched rules (`jde-sched`, locked to the

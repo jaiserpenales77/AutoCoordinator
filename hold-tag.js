@@ -267,5 +267,7 @@ const HoldTag = (() => {
   onViewShown("holdTab", () => requestAnimationFrame(fitSheet));
 
   renderValues();
-  return { state, FIELDS };
+  // For End of Shift: anything typed.
+  const hasEntries = () => formHasEntries(state.values);
+  return { state, FIELDS, hasEntries };
 })();

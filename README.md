@@ -138,8 +138,8 @@ multiple work orders, alongside fillable, printable copies of the paper forms
 
 ## Layout
 
-A dark **sidebar** on the left holds the sections: **Yield Sheet**, **Forms**
-and **Stored Data**, then, for Admins and Owners, an **Admin** group with
+A dark **sidebar** on the left holds the sections: **Yield Sheet**, **Forms**,
+**End of Shift** and **Stored Data**, then, for Admins and Owners, an **Admin** group with
 **Accounts & Leads** (the Admin tab) and **Activity Log**. Its bottom shows
 the sync status, who is signed in (name, initials and account type), **Sign
 out** and the theme button. A slim **top bar** says where you are, e.g.
@@ -180,6 +180,36 @@ type, ready to copy onto the card:
 | Bulk Issued | Issued Bulk |
 | Bulk Rejected / Bulk Returned | Bulk Rejected / Bulk Returned |
 | Total Bottles Yielded | Total Bottles Produced |
+
+## End of Shift tab
+
+The forms printed when the shift ends, in one go. The tab lists them in
+order, each with its icon and code and whether it has anything in it
+(**✓ Filled in**, or **Empty · skipped**), with **Open** (go to the form to
+fill it in), **↑ / ↓** to change the order and **✕** to take it off the tab;
+**+ Add a form…** puts any other form back on (at the end). It starts with
+the Production and People forms: Unplanned Issue, Bulk Return, Component
+Transfer, Bulk Calculator, Rotation Schedule, Standard Work, Training
+Sign-in Sheet and Pulse Check Conversation; HOLD TAG and the Trouble
+Shooting Template can be added. The list and its order are kept on that
+computer.
+
+Fill the forms in during the shift as usual (on their own pages), then
+**Print All (N forms)** prints the filled-in ones as one print job, in the
+tab's order, each starting on a new page and printed exactly as its own
+Print button prints it (both sides of Standard Work, page 2 of the Training
+Sign-in Sheet if it's set to print, the Bulk Calculator's report, every
+bulk of a Bulk Return). Empty forms are skipped, and the message under the
+button says which were printed and which skipped. What a form fills in by
+itself doesn't count as filled in: a date put in when its box is clicked,
+the lead's name and initials (Standard Work, Component Transfer), PACKAGING
+(Training Sign-in Sheet) and a Time put in when clicked (Trouble Shooting).
+With nothing filled in, Print All is greyed out, and Ctrl+P on this tab
+prints a page saying nothing was printed. Each print is in the Activity Log
+("Printed the End of Shift forms", with the forms printed). Each account
+sees only the forms it can open (a PLT: Unplanned Issue, Bulk Return and the
+Bulk Calculator). As with every form, what's typed stays until the page is
+reloaded.
 
 ## Forms tab
 

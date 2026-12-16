@@ -705,5 +705,9 @@ const StandardWork = (() => {
 
   render();
   renderSavedChoices();
-  return { state, CHECKS, TEXT_FIELDS, NOTES, setTotalMode };
+  // For End of Shift: anything typed or ticked besides the lead and their
+  // initials (filled in on opening), or work orders listed.
+  const hasEntries = () => formHasEntries(state.values, ["leadName", "initials1", "initials2"])
+    || Object.values(state.checks).some(Boolean) || woRowsFilled().length > 0;
+  return { state, CHECKS, TEXT_FIELDS, NOTES, setTotalMode, hasEntries };
 })();
