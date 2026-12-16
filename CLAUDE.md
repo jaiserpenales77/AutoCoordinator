@@ -33,6 +33,11 @@ for each, and reads the data back to confirm.
 3. `python3 tools/pk030_db.py add FILE --dry-run`, then without `--dry-run`.
    `python3 tools/pk030_db.py show fgItems` (or `bulkItems`, `lineRates`, `cottonItems`, `desiccantItems`, `allergenItems`)
    prints what's stored.
+   To take one item off the cotton, desiccant or allergen list (only when
+   asked; Admin or Owner account): `python3 tools/pk030_db.py remove
+   desiccantItems ITEM --dry-run`, then without `--dry-run`. It logs
+   "Removed desiccant" (cotton, allergen) and reads it back. Items, bulk
+   items and line rates stay add-only.
 4. Report a table of what was added, what was already stored, and anything
    stored with a different value. The script never changes those; tell the
    person, since only an Admin or Owner can change them in the app.

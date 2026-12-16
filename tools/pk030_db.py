@@ -3,13 +3,14 @@
 
 Signs in as the account in PK030_USERNAME / PK030_PASSWORD (Firebase Auth,
 username@pk030.local), reads pk030/storedData, adds only the entries that
-aren't stored yet (never changes or removes one), writes one Activity Log
+aren't stored yet (add never changes or removes one), writes one Activity Log
 entry per entry added, then reads the data back to confirm. Standard library
 only.
 
   python3 tools/pk030_db.py show fgItems            # or bulkItems / lineRates / cottonItems / desiccantItems / allergenItems
   python3 tools/pk030_db.py add entries.json --dry-run
   python3 tools/pk030_db.py add entries.json
+  python3 tools/pk030_db.py remove desiccantItems HL000360 --dry-run   # cotton / desiccant / allergen only
 
 entries.json uses the app's Stored Data export format (any part may be left
 out):
@@ -333,12 +334,60 @@ def add(path, dry_run):
           f"{sum(len(p['differs']) for p in plan.values())} stored with a different value (left alone).")
 
 
+# The lists an entry can be taken off: the cotton, desiccant and allergen
+# flags (Admin or Owner). Items, bulk items and line rates stay add-only.
+REMOVABLE = {"cottonItems": "Removed cotton", "desiccantItems": "Removed desiccant",
+             "allergenItems": "Removed allergen"}
+
+
+def remove(field, item, dry_run):
+    """Takes one item off a flag list, logs it, and reads it back."""
+    if field not in REMOVABLE:
+        raise Fail(f"Only these can be removed from: {', '.join(REMOVABLE)}")
+    key = norm_item(item)
+    token, uid, username = sign_in()
+    have = read_stored(token).get(field, {})
+    label = FIELDS[field][0]
+    if key not in have:
+        print(f"{key} isn't on the {label} list. Nothing changed.")
+        return
+    old = have[key]
+    if dry_run:
+        print(f"DRY RUN (nothing saved): would remove {key} ({old}) from the {label} list.")
+        return
+    # A field in the mask but not in the body is deleted.
+    try:
+        http("PATCH", f"{BASE}/pk030/storedData?updateMask.fieldPaths=" + urllib.parse.quote(field_path(field, key)),
+             {"fields": {}}, token)
+    except Fail as err:
+        if " 403 " in str(err):
+            raise Fail(f"The database refused the change for {username}: removing needs an Admin or Owner "
+                       "account. Nothing was changed.") from None
+        raise
+    doc_id = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+    try:
+        http("POST", f"{BASE}:commit", {"writes": [{
+            "update": {"name": f"{DB}/documents/pk030-activity/{doc_id}",
+                       "fields": {"uid": encode(uid), "username": encode(username),
+                                  "action": encode(REMOVABLE[field]),
+                                  "detail": encode(f"{key} (was {old})"[:300])}},
+            "currentDocument": {"exists": False},
+            "updateTransforms": [{"fieldPath": "at", "setToServerValue": "REQUEST_TIME"}]}]}, token)
+    except Fail as err:
+        print(f"Warning: removed it, but couldn't write the Activity Log: {err}", file=sys.stderr)
+    if key in read_stored(token).get(field, {}):
+        raise Fail(f"Read back after saving, {key} is still on the {label} list.")
+    print(f"Removed {key} ({old}) from the {label} list as {username}; read back: not listed.")
+
+
 def main(argv):
     try:
         if len(argv) >= 2 and argv[0] == "show":
             show(argv[1])
         elif len(argv) >= 2 and argv[0] == "add":
             add(argv[1], "--dry-run" in argv[2:])
+        elif len(argv) >= 3 and argv[0] == "remove":
+            remove(argv[1], argv[2], "--dry-run" in argv[3:])
         else:
             print(__doc__.strip())
             return 2
