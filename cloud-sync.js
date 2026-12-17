@@ -4,8 +4,9 @@
 // usernames, bulk items, FG items, line rates and the cotton, desiccant and
 // allergen lists (cottonItems, desiccantItems, allergenItems) are maps in the
 // `pk030/storedData` document.
-// Each lead's Print Tray (the forms Claude fills in for them, kept 30 days)
-// is in `pk030-print-tray`, one document per form, readable only by its owner.
+// Each lead's Print Tray (the forms Claude fills in for them, and the ones
+// they fill in on the hub while signed in, kept 30 days) is in
+// `pk030-print-tray`, one document per form, readable only by its owner.
 // Each account has a `pk030-users/{uid}` record with its account type (role):
 // PLT (what everyone who signs up starts as) and MLT only use the forms and
 // never reach the database; Lead and up sync sheets and Stored Data; Admin and
@@ -476,6 +477,15 @@ const CloudSync = (() => {
     // and when it was added, never changes).
     updateTray: (id, fields) => write(() => fs.updateDoc(trayRef(id), { ...clean(fields), updatedAt: fs.serverTimestamp() })),
     deleteTray: id => write(() => fs.deleteDoc(trayRef(id))),
+    // A form typed in the hub while signed in, added to this account's own
+    // Print Tray; returns its id (null when not signed in).
+    addTray: (form, data) => {
+      if (!db || !auth?.currentUser) return null;
+      const ref = fs.doc(fs.collection(db, TRAY));
+      write(() => fs.setDoc(ref, { uid: auth.currentUser.uid, username: usernameOf(auth.currentUser), form,
+        data: clean(data), source: "hub", createdAt: fs.serverTimestamp(), printedAt: null, printCount: 0, signed: null }));
+      return ref.id;
+    },
     saveStored: (field, key, value) => write(() => fs.setDoc(storedRef(),
       { [field]: { [key]: value === null ? fs.deleteField() : value } }, { merge: true })),
     signUp,

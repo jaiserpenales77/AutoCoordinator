@@ -8,6 +8,10 @@
 //   entries not printed yet (each is then marked printed); Sign all puts the
 //   lead's initials (a setting) and today's date on every unprinted one.
 //   Nothing is signed any other way.
+//   The same three forms typed in the hub itself while signed in (Lead and
+//   up) are saved to the account's tray too, from any computer: each filled-in
+//   form is one tray form that follows what's typed until its Clear, and
+//   printing it from its own form marks it printed.
 // - Typed here: the forms typed on this computer. The tab lists the chosen
 //   forms (in an order the lead sets, kept on this computer) with whether
 //   each has anything in it, and Print All prints the filled-in ones in that
@@ -16,7 +20,7 @@
 // Print button gives), shown together.
 // Uses el, escapeHtml, showMsg, showView, onViewShown, canOpen, logActivity,
 // FORM_VIEWS, hasDatabaseAccess, localOnly, currentUser, todayISO,
-// formatDateMMDDYY, formDraftRedirect, flushFormDraft from app.js,
+// formatDateMMDDYY, formDraftRedirect, flushFormDraft, onFormDraftSaved from app.js,
 // CloudSync, and each form's module (hasEntries, collect, load, signData,
 // traySummary, its print copy).
 const EndOfShift = (() => {
@@ -164,6 +168,10 @@ const EndOfShift = (() => {
 
   // This computer's copy of the tray (the database's, for Lead and up).
   let tray = loadTray();
+  // Whether the database's tray has come in since the page opened.
+  let trayLoaded = false;
+  // The tray form each of this computer's own forms is saved to, per account.
+  const LINK_PREFIX = "pk030_tray_link:";
   function loadTray() {
     try {
       const entries = JSON.parse(localStorage.getItem(TRAY_KEY));
@@ -181,7 +189,11 @@ const EndOfShift = (() => {
   // Sign-out, or an account without the shared data.
   function clearTray() {
     tray = [];
-    try { localStorage.removeItem(TRAY_KEY); } catch { /* nothing kept */ }
+    trayLoaded = false;
+    try {
+      localStorage.removeItem(TRAY_KEY);
+      Object.keys(localStorage).filter(k => k.startsWith(LINK_PREFIX)).forEach(k => localStorage.removeItem(k));
+    } catch { /* nothing kept */ }
   }
   const entryById = id => tray.find(e => e.id === id);
   // The database's tray, live. Entries past 30 days are deleted.
@@ -198,6 +210,14 @@ const EndOfShift = (() => {
     }
     tray = keep;
     saveTray();
+    // The first time: forms already filled in on this computer go to the
+    // tray too.
+    if (!trayLoaded) {
+      trayLoaded = true;
+      Object.entries(TRAY_FORMS).forEach(([form, t]) => {
+        try { if (modOf(form).hasEntries()) typedSaved(t.tab, modOf(form).collect()); } catch { /* left as it is */ }
+      });
+    }
     if (!el("eosTab").classList.contains("hidden")) render();
   }
   // Changes one entry here and in the database.
@@ -209,6 +229,51 @@ const EndOfShift = (() => {
 
   // Lead and up (and this computer's own copy without a database) have a tray.
   const trayAvailable = () => localOnly || hasDatabaseAccess();
+
+  // ---- The forms typed in the hub: signed in with the database (Lead and
+  // up), a filled-in Bulk Calculations, Standard Work or Unplanned Issue is
+  // saved to the account's tray as one tray form, which follows what's typed.
+  // Its Clear starts the next one. One taken off the tray stays off until then.
+  const sharedTray = () => !localOnly && hasDatabaseAccess() && !!currentUser;
+  const TAB_FORM = Object.fromEntries(Object.entries(TRAY_FORMS).map(([form, t]) => [t.tab, form]));
+  const linkKey = form => `${LINK_PREFIX}${currentUser}:${form}`;
+  function linkOf(form) {
+    try { return localStorage.getItem(linkKey(form)) || null; } catch { return null; }
+  }
+  function setLink(form, id) {
+    try {
+      if (id) localStorage.setItem(linkKey(form), id); else localStorage.removeItem(linkKey(form));
+    } catch { /* for this visit */ }
+  }
+  function typedSaved(tabId, data) {
+    const form = TAB_FORM[tabId];
+    // Only once the database's tray is in (this computer's copy may be out
+    // of date).
+    if (!form || !sharedTray() || !trayLoaded || editing?.tab === tabId) return;
+    const mod = modOf(form);
+    const id = linkOf(form);
+    if (!mod.hasEntries()) {
+      if (id) setLink(form, null);
+      return;
+    }
+    if (id) {
+      const e = entryById(id);
+      // Not in the tray: taken off it (or not come in yet).
+      if (!e || canonical(e.data) === canonical(data)) return;
+      updateEntry(e, { data });
+    } else {
+      const newId = CloudSync.addTray(form, data);
+      if (!newId) return;
+      setLink(form, newId);
+      const e = { id: newId, form, data, createdAt: Date.now(), updatedAt: null, printedAt: null, printCount: 0,
+        signed: null, source: "hub", username: currentUser };
+      tray.push(e);
+      saveTray();
+      logActivity("Saved to the Print Tray", [TRAY_FORMS[form].name, summaryOf(e)].filter(Boolean).join(": "));
+    }
+    if (!el("eosTab").classList.contains("hidden")) render();
+  }
+  onFormDraftSaved(typedSaved);
 
   // Days and times, as the tray shows them.
   const dayKey = ms => todayISO(new Date(ms));
@@ -274,7 +339,7 @@ const EndOfShift = (() => {
         }).join("")}</ul>
       </section>`).join("");
     const name = sub === "all" ? "forms" : TRAY_FORMS[sub].name;
-    el("trayNone").textContent = `No ${name} in the tray in the last ${TRAY_DAYS} days. Tell Claude which form to fill in and the numbers: it reads them back to you, then the form shows up here.`;
+    el("trayNone").textContent = `No ${name} in the tray in the last ${TRAY_DAYS} days. Fill one in here while signed in, or tell Claude which form to fill in and the numbers: it reads them back to you, then the form shows up here.`;
     el("trayNone").classList.toggle("hidden", entries.length > 0);
     const fresh = entries.filter(isNew).length;
     el("trayPrintBtn").textContent = fresh ? `Print new (${fresh})` : "Print new";
@@ -419,12 +484,15 @@ const EndOfShift = (() => {
   }
   function endEdit() {
     if (!editing) return;
-    const { tab, form, stash } = editing;
+    const { id, tab, form, stash } = editing;
     flushFormDraft(tab);
     sendPending();
     formDraftRedirect(tab, null);
     editing = null;
-    modOf(form).load(stash);
+    // When the tray form opened is this computer's own, the form keeps what
+    // was changed in it.
+    const own = linkOf(form) === id ? entryById(id)?.data : null;
+    modOf(form).load(own ?? stash);
     el("trayEditBar").classList.add("hidden");
   }
   el("trayEditBack").addEventListener("click", () => showView("eosTab"));
@@ -532,6 +600,18 @@ const EndOfShift = (() => {
       const e = entryById(editing.id);
       if (e && !editPrinted && modOf(e.form).hasEntries()) markPrinted([e.id]);
       editPrinted = true;
+      return;
+    }
+    // This computer's own form, printed from its tab: its tray form is marked
+    // printed too.
+    const ownTab = Object.keys(TAB_FORM).find(t => !el(t).classList.contains("hidden"));
+    if (ownTab) {
+      if (sharedTray() && !editPrinted) {
+        flushFormDraft(ownTab);
+        const e = entryById(linkOf(TAB_FORM[ownTab]) ?? "");
+        if (e && modOf(e.form).hasEntries()) markPrinted([e.id]);
+        editPrinted = true;
+      }
       return;
     }
     if (el("eosTab").classList.contains("hidden")) return;

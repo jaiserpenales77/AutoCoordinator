@@ -194,7 +194,19 @@ During the shift, tell Claude which form to fill in and the numbers (for
 example "bulk calc, BU001565, bags 42, 38.5 and 12.3 kilos"). Claude runs
 the form's own math, **reads it back to you**, and only after you confirm
 puts the form in your tray (`tools/pk030_db.py tray`, signed in with your own
-hub account). What it fills:
+hub account).
+
+A **Bulk Calculations**, **Standard Work** or **Unplanned Issue** you fill in
+on the hub yourself while signed in (Lead and up) goes in your tray too, on
+any computer: as soon as the form has something in it, it shows in the tray
+on every computer signed in to your account, and follows what you type. Its
+**Clear** starts the next one (the one before stays in the tray). Printing it
+from its own form marks it printed. A form taken off the tray stays off until
+that form is cleared. A form already filled in on a computer goes in the
+tray the next time that computer signs in. PLT and MLT accounts don't use
+the database, so theirs stay on their computer (Typed here).
+
+What Claude fills:
 
 - **Bulk Calculations:** the bulk item you name and each bag's weight
   (partial bags too), on a Grey Tote unless you say another tare. The piece
@@ -775,7 +787,11 @@ same Firebase Firestore database as the JDE Sched app (project
   cotton, desiccant and allergen information;
 - each Print Tray form is a document in `pk030-print-tray`: whose it is
   (`uid`, `username`), the form (`bulkCalc`, `standardWork`, `unplanned`),
-  its content (`data`, as the hub's form keeps it), `source`, `createdAt`,
+  its content (`data`, as the hub's form keeps it), `source` (`claude` from
+  tools/pk030_db.py, `hub` for one typed in the hub while signed in: each
+  filled-in form is one tray form that follows what's typed until its Clear,
+  from any computer, and printing it from its own form marks it printed),
+  `createdAt`,
   `updatedAt`, `printedAt` / `printCount` and `signed` (initials, date).
   Only its owner reads or changes it; the hub removes ones older than 30
   days.

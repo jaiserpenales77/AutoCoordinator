@@ -748,6 +748,12 @@ let formDraftsOff = false;
 // the draft: tabId -> fn(content). flushFormDraft saves anything pending now.
 const formDraftRedirects = {};
 const formDraftFlushers = {};
+// Told each time a form's own draft is saved: fn(tabId, content). The Print
+// Tray uses it to save the signed-in account's forms to its tray too.
+const formDraftListeners = [];
+function onFormDraftSaved(fn) {
+  formDraftListeners.push(fn);
+}
 function formDraftRedirect(tabId, fn) {
   if (fn) formDraftRedirects[tabId] = fn; else delete formDraftRedirects[tabId];
 }
@@ -765,7 +771,11 @@ function keepFormDraft(name, tabId, collect) {
       formDraftRedirects[tabId](collect());
       return;
     }
-    try { localStorage.setItem(key, JSON.stringify(collect())); } catch { /* not kept */ }
+    const content = collect();
+    try { localStorage.setItem(key, JSON.stringify(content)); } catch { /* not kept */ }
+    formDraftListeners.forEach(fn => {
+      try { fn(tabId, content); } catch (err) { console.warn("Couldn't pass on the form's draft.", err); }
+    });
   };
   formDraftFlushers[tabId] = () => { if (timer) write(); };
   const save = () => { if (!timer) timer = setTimeout(write, 150); };
