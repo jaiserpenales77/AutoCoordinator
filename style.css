@@ -1388,19 +1388,8 @@ table.calc-steps tr.final th, table.calc-steps tr.final td {
 @media print {
   .sidebar, .topbar, .layout { display: none !important; }
   body { padding: 0 !important; }
-  body[data-print="calc"] .print-sheet,
-  body[data-print="bulkReturn"] .print-sheet,
-  body[data-print="unplanned"] .print-sheet,
-  body[data-print="hold"] .print-sheet,
-  body[data-print="standardWork"] .print-sheet,
-  body[data-print="componentTransfer"] .print-sheet,
-  body[data-print="rotation"] .print-sheet,
-  body[data-print="training"] .print-sheet,
-  body[data-print="troubleshooting"] .print-sheet,
-  body[data-print="defectiveComponent"] .print-sheet,
-  body[data-print="pulseCheck"] .print-sheet,
-  body[data-print="blocked"] .print-sheet,
-  body[data-print="endOfShift"] .print-sheet { display: none !important; }
+  /* data-print is set only when something other than the yield sheet prints. */
+  body[data-print] .print-sheet { display: none !important; }
   /* Print Tray: the filled-in forms' print copies, one after another, each
      starting on a new page. */
   body[data-print="endOfShift"] .eos-on { display: block !important; }

@@ -1078,6 +1078,10 @@ remove someone's access, delete (or disable) their user.
   a `--dry-run` read-back that runs the forms' own math; `tray-list`),
   signed in as the account in `PK030_USERNAME` / `PK030_PASSWORD` (add-only,
   with Activity Log entries); used by Claude Code sessions (see `CLAUDE.md`).
+- `tools/stamp_assets.py` — run after changing the styles or a script: puts each
+  file's hash in its link in `index.html`, so a browser never mixes new files
+  with ones it kept from before an update (which made a new form print with
+  the yield sheet).
 - `end-of-shift.js` — the Print Tray tab: the tray (sub-tabs, Open, Print
   new, Sign all) and Typed here.
 - `CLAUDE.md` — instructions Claude Code reads at the start of each session.

@@ -97,6 +97,9 @@ as above; never write the forms any other way.
   (the Print Tray tab: the tray of forms filled in through
   `tools/pk030_db.py tray`, filed by day, with Open, Print new and Sign all;
   and Typed here, which prints the chosen filled-in forms together).
+- After changing `style.css` or any script, run `python3 tools/stamp_assets.py`
+  before committing: it puts each file's hash in its link in `index.html`, so
+  browsers never mix new files with old cached ones.
 - Keep README.md up to date with each change.
 - The Firestore rules are kept in README.md and pasted into the Firebase console
   by the owner. They also hold the JDE Sched rules (`jde-sched`, locked to the
