@@ -6,8 +6,8 @@
 // empty): the logo sits in the title row and the space for the case labels
 // takes what's left. In pt from the top-left of the page. On screen the
 // blanks are fillable; printing gives the form with the entries written in,
-// or the blank form. Long entries shrink to fit, the same on screen and
-// printed.
+// or the blank form. Entries are bold and centred in their blank, and long
+// ones shrink to fit, the same on screen and printed.
 // Uses el, escapeHtml, showMsg, todayISO, formatDateMMDDYY, onViewShown,
 // formHasEntries, keepFormDraft and StoredData from app.js.
 const DefectiveComponent = (() => {
@@ -25,27 +25,28 @@ const DefectiveComponent = (() => {
   const PAD = 3; // pt each side of an entry
 
   const measureCtx = document.createElement("canvas").getContext("2d");
-  const widthPt = (s, size, weight = 400) => {
-    measureCtx.font = `${weight} ${size}pt ${ARIAL}`;
+  // Labels and entries are both bold.
+  const widthPt = (s, size) => {
+    measureCtx.font = `700 ${size}pt ${ARIAL}`;
     return measureCtx.measureText(s).width * 0.75; // px to pt
   };
   const fmt = n => +n.toFixed(2);
 
   // The labels in front of (and words behind) the blanks: [text, x, baseline].
   const LABELS_TEXT = [];
-  // Fill-in areas: id -> { x0, x1, base, label, kind }. A "line" entry sits on
-  // its blank's underline, "num" centred on it; "multi" fills a box (top,
-  // bottom) with wrapped lines, the first on the label's baseline.
+  // Fill-in areas: id -> { x0, x1, base, label, kind }. A "line" entry (or
+  // "num", a number) is centred on its blank's underline; "multi" fills a box
+  // (top, bottom) with wrapped lines, centred across and top to bottom.
   const FIELDS = {};
   // A label and the blank after it, up to x1; `after` is printed behind it.
   function blank(id, text, x, base, x1, aria, { after = "", kind = "line", start = 0 } = {}) {
     LABELS_TEXT.push([text, x, base]);
     let end = x1;
     if (after) {
-      end = x1 - widthPt(after, LABEL, 700) - 5;
+      end = x1 - widthPt(after, LABEL) - 5;
       LABELS_TEXT.push([after, fmt(end + 5), base]);
     }
-    FIELDS[id] = { x0: fmt(start || x + widthPt(text, LABEL, 700) + 5), x1: fmt(end), base, label: aria, kind };
+    FIELDS[id] = { x0: fmt(start || x + widthPt(text, LABEL) + 5), x1: fmt(end), base, label: aria, kind };
   }
   // The two times' AM / PM, one of them circled: id -> [x of AM, baseline].
   const AMPM = {};
@@ -87,9 +88,7 @@ const DefectiveComponent = (() => {
     return width > room(id) ? Math.max(MIN_SIZE, Math.floor((VALUE * room(id) / width) * 4) / 4) : VALUE;
   }
   // The description: its lines, shrinking until they fit the box.
-  // Its first line starts DESC_PAD down the box.
   const LEADING = 1.17;
-  const DESC_PAD = 2.7;
   function wrapLines(id, s) {
     const { top, bottom } = FIELDS[id];
     for (let size = VALUE; ; size -= 0.5) {
@@ -102,7 +101,7 @@ const DefectiveComponent = (() => {
         }
         lines.push(line);
       }
-      const fits = lines.length * size * LEADING <= bottom - top - DESC_PAD && lines.every(l => widthPt(l, size) <= room(id));
+      const fits = lines.length * size * LEADING <= bottom - top - 2 && lines.every(l => widthPt(l, size) <= room(id));
       if (fits || size <= MIN_SIZE) return { size, lines };
     }
   }
@@ -136,14 +135,14 @@ const DefectiveComponent = (() => {
       ${line(WHO, STEPS, WHO, ROW1)}${line(MID, ROW1, MID, DESC)}
       ${Object.values(FIELDS).filter(f => f.kind !== "multi").map(f => line(f.x0, f.base + 2.5, f.x1, f.base + 2.5, 0.5)).join("")}
       <g class="dc-marks"></g>
-      <g class="dc-values" fill="#000" font-family='${ARIAL}'></g>
+      <g class="dc-values" fill="#000" font-family='${ARIAL}' font-weight="700"></g>
     </svg>`;
   }
 
   // Where AM and PM are printed: [x from, x to, baseline].
   function ampmBox(id, which) {
     const [x, base] = AMPM[id];
-    const w = widthPt(which, LABEL, 700);
+    const w = widthPt(which, LABEL);
     const x0 = which === "AM" ? x : x + ampmWidth - w;
     return [x0, x0 + w, base];
   }
@@ -157,18 +156,17 @@ const DefectiveComponent = (() => {
 
   // The entries, written onto the form (printout only; on screen they're inputs).
   function valuesSvg() {
-    return Object.entries(FIELDS).map(([id, { x0, x1, base, kind, top }]) => {
+    return Object.entries(FIELDS).map(([id, { x0, x1, base, kind, top, bottom }]) => {
       const s = String(state.values[id] ?? "").trim();
       if (!s) return "";
-      const squeeze = (l, size) => (widthPt(l, size) > room(id) ? ` textLength="${fmt(room(id))}" lengthAdjust="spacingAndGlyphs"` : "");
+      const centred = (l, y, size) => text(l, fmt((x0 + x1) / 2), fmt(y), size,
+        ` text-anchor="middle"${widthPt(l, size) > room(id) ? ` textLength="${fmt(room(id))}" lengthAdjust="spacingAndGlyphs"` : ""}`);
       if (kind === "multi") {
         const { size, lines } = wrapLines(id, s);
-        return lines.map((l, i) => (l ? text(l, x0 + PAD, fmt(top + DESC_PAD + size * (LEADING * (i + 0.5) + 0.36)), size, squeeze(l, size)) : "")).join("");
+        const first = (top + bottom) / 2 - (lines.length * size * LEADING) / 2;
+        return lines.map((l, i) => (l ? centred(l, first + size * (LEADING * (i + 0.5) + 0.36), size) : "")).join("");
       }
-      const size = fitSize(id, s);
-      return kind === "num"
-        ? text(s, fmt((x0 + x1) / 2), base, size, ` text-anchor="middle"${squeeze(s, size)}`)
-        : text(s, x0 + PAD, base, size, squeeze(s, size));
+      return centred(s, base, fitSize(id, s));
     }).join("");
   }
 
@@ -177,7 +175,7 @@ const DefectiveComponent = (() => {
     return Object.entries(FIELDS).map(([id, { x0, x1, base, label, kind, top, bottom }]) => {
       const [y0, y1] = kind === "multi" ? [top, bottom] : [base - 13, base + 4];
       const style = `left:${x0}pt;width:${fmt(x1 - x0)}pt;top:${fmt(y0)}pt;height:${fmt(y1 - y0)}pt;font-size:${VALUE}pt`;
-      const attrs = `class="br-input dc-input${kind === "multi" ? " dc-multi" : kind === "num" ? " dc-num" : ""}" data-field="${id}" autocomplete="off"`
+      const attrs = `class="br-input dc-input${kind === "multi" ? " dc-multi" : ""}" data-field="${id}" autocomplete="off"`
         + ` spellcheck="${kind === "multi"}" style="${style}" aria-label="${escapeHtml(label)}"`;
       const extra = /date/i.test(id) ? ' placeholder="MM/DD/YY"' : id === "line" ? ' list="dcLineList"' : kind === "num" ? ' inputmode="numeric"' : "";
       return kind === "multi" ? `<textarea ${attrs}></textarea>` : `<input type="text" ${attrs}${extra}>`;
@@ -197,7 +195,14 @@ const DefectiveComponent = (() => {
     sheet.querySelectorAll(".dc-input").forEach(input => {
       const id = input.dataset.field;
       const s = input.value.trim();
-      input.style.fontSize = `${FIELDS[id].kind === "multi" ? (s ? wrapLines(id, s).size : VALUE) : fitSize(id, s)}pt`;
+      if (FIELDS[id].kind !== "multi") {
+        input.style.fontSize = `${fitSize(id, s)}pt`;
+        return;
+      }
+      // Centred like the printout: the lines' block in the middle of the box.
+      const { size, lines } = s ? wrapLines(id, s) : { size: VALUE, lines: [""] };
+      input.style.fontSize = `${size}pt`;
+      input.style.paddingTop = `${fmt(Math.max(0, (FIELDS[id].bottom - FIELDS[id].top - lines.length * size * LEADING) / 2))}pt`;
     });
   }
 

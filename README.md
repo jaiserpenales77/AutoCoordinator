@@ -471,8 +471,8 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   Packaging Coordinator's Name, Date and Time and the Problem Report #. An
   empty Date starts with today and an empty Time with the time now (AM or PM
   circled too); click AM or PM to circle it (again to clear), or type it with
-  the time ("3:20 pm"). Entries shrink to fit their blank; the description
-  wraps. **Fill from Yield Sheet** puts in the W.O. #. **Print Defective
+  the time ("3:20 pm"). Entries are bold and centred in their blank,
+  shrinking to fit; the description wraps. **Fill from Yield Sheet** puts in the W.O. #. **Print Defective
   Component** (or printing while this form is open) prints it, and the
   Activity Log records the line, W.O. #, component, pieces and minutes.
 - **Pulse Check Conversation** — "Prepare for Your Pulse Check
