@@ -26,7 +26,7 @@
 const EndOfShift = (() => {
   const KEY = "pk030_eos_forms";
   // Each form: its module, its print copy (by id) and anything to build before
-  // printing. All ten forms can be on the tab.
+  // printing. All eleven forms can be on the tab.
   const FORMS = {
     unplannedTab: { mod: () => UnplannedIssue, copy: "upPrint" },
     bulkReturnTab: { mod: () => BulkReturn, copy: "brPrint" },
@@ -35,6 +35,7 @@ const EndOfShift = (() => {
     rotTab: { mod: () => Rotation, copy: "rotPrint" },
     holdTab: { mod: () => HoldTag, copy: "holdPrint" },
     tsTab: { mod: () => Troubleshooting, copy: "tsPrint" },
+    dcTab: { mod: () => DefectiveComponent, copy: "dcPrint" },
     swTab: { mod: () => StandardWork, copy: "swPrint" },
     trainingTab: { mod: () => TrainingSignIn, copy: "trPrint" },
     pcTab: { mod: () => PulseCheck, copy: "pcPrint" }

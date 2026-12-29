@@ -92,7 +92,8 @@ as above; never write the forms any other way.
   check before printing), and one file per form (`bulk-return.js`,
   `unplanned-issue.js`, `hold-tag.js`, `standard-work.js`,
   `component-transfer.js`, `training-signin.js`, `troubleshooting.js`,
-  `pulse-check.js`, `rotation.js`, `bulk-calc.js`), and `end-of-shift.js`
+  `defective-component.js`, `pulse-check.js`, `rotation.js`,
+  `bulk-calc.js`), and `end-of-shift.js`
   (the Print Tray tab: the tray of forms filled in through
   `tools/pk030_db.py tray`, filed by day, with Open, Print new and Sign all;
   and Typed here, which prints the chosen filled-in forms together).

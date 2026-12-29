@@ -25,7 +25,7 @@ const ROLE_ORDER = ["plt", "mlt", "lead", "admin", "owner"];
 const ROLE_LABELS = { plt: "PLT", mlt: "MLT", lead: "Lead", admin: "Admin", owner: "Owner" };
 const LIMITED_VIEWS = {
   plt: ["formsTab", "eosTab", "unplannedTab", "bulkReturnTab", "bulkCalcTab"],
-  mlt: ["formsTab", "eosTab", "unplannedTab", "bulkReturnTab", "swTab", "ctTab", "trainingTab", "tsTab", "pcTab", "rotTab", "bulkCalcTab"]
+  mlt: ["formsTab", "eosTab", "unplannedTab", "bulkReturnTab", "swTab", "ctTab", "trainingTab", "tsTab", "dcTab", "pcTab", "rotTab", "bulkCalcTab"]
 };
 // Views only Admins and Owners open.
 const ADMIN_VIEWS = ["adminTab", "activityTab"];
@@ -2422,7 +2422,7 @@ function renderAccess() {
   renderRecentForms();
   renderOpenForm(VIEWS.find(v => !el(v).classList.contains("hidden")));
   // Filling a form from the yield sheet needs the yield sheet.
-  ["upFillBtn", "brFillBtn", "holdFillBtn", "swFillBtn", "ctFillBtn"].forEach(id => el(id).classList.toggle("hidden", !hasDatabaseAccess()));
+  ["upFillBtn", "brFillBtn", "holdFillBtn", "swFillBtn", "ctFillBtn", "dcFillBtn"].forEach(id => el(id).classList.toggle("hidden", !hasDatabaseAccess()));
   if (typeof BulkCalc !== "undefined") BulkCalc.refreshItemList();
   const open = VIEWS.find(v => !el(v).classList.contains("hidden"));
   if (!canOpen(open)) showView(canOpen("sheetTab") ? "sheetTab" : "formsTab");
@@ -2636,6 +2636,7 @@ const PRINT_ACTIONS = {
   rotTab: "Printed a Rotation Schedule",
   trainingTab: "Printed a Training Sign-in Sheet",
   tsTab: "Printed a Trouble Shooting Template",
+  dcTab: "Printed a Defective Component Report",
   pcTab: "Printed a Pulse Check Conversation sheet",
   bulkCalcTab: "Printed a Bulk Calculator report",
   eosTab: "Printed the Print Tray"
@@ -2648,6 +2649,7 @@ window.addEventListener("beforeprint", () => {
       : open === "rotTab" && typeof Rotation !== "undefined" ? Rotation.summary()
       : open === "trainingTab" && typeof TrainingSignIn !== "undefined" ? TrainingSignIn.summary()
       : open === "tsTab" && typeof Troubleshooting !== "undefined" ? Troubleshooting.summary()
+      : open === "dcTab" && typeof DefectiveComponent !== "undefined" ? DefectiveComponent.summary()
       : open === "bulkReturnTab" && typeof BulkReturn !== "undefined" ? BulkReturn.summary() : "";
     // The Print Tray logs its own print (end-of-shift.js), with what it held.
     if (open === "eosTab") return;

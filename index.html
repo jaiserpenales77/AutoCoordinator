@@ -820,6 +820,14 @@
             <span class="form-card-desc">The problem, what was checked and the fix</span>
           </span>
         </button>
+        <button type="button" class="form-card" data-form="dcTab">
+          <span class="form-card-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+          <span class="form-card-text">
+            <span class="form-card-name">Defective Component Report</span>
+            <span class="form-card-code">PE003A</span>
+            <span class="form-card-desc">Defective components found while packaging, with samples</span>
+          </span>
+        </button>
       </div>
     </section>
     <section class="forms-group" data-group="people">
@@ -1017,6 +1025,24 @@
   </section>
 </div>
 
+<div class="layout single-layout hidden" id="dcTab">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Defective Component Report</h2>
+      <div class="actions br-actions">
+        <button type="button" id="dcFillBtn">Fill from Yield Sheet</button>
+        <button type="button" id="dcClearBtn">Clear</button>
+        <button type="button" id="dcPrintBtn" class="primary">Print Defective Component</button>
+      </div>
+    </div>
+    <p class="muted">Defective Component Report Sheet (PE003A). Print it blank to fill in by hand, or type in the blanks first; an empty Date and Time start with today's date and the time now. Click AM or PM to circle it. Tape the case labels in the open space, or on the back, and the sheet to the samples.</p>
+    <p id="dcMsg" class="form-msg"></p>
+    <div id="dcSheetWrap" class="br-sheet-wrap">
+      <div id="dcSheet" class="br-sheet"></div>
+    </div>
+  </section>
+</div>
+
 <div class="layout single-layout hidden" id="pcTab">
   <section class="panel">
     <div class="panel-head">
@@ -1182,6 +1208,9 @@
 <div id="tsPrint" class="ts-print">
   <div id="tsPrintPage" class="tr-print-page"></div>
 </div>
+<div id="dcPrint" class="dc-print">
+  <div id="dcPrintPage" class="br-print-page"></div>
+</div>
 <div id="trPrint" class="tr-print">
   <div id="trPrintPage1" class="tr-print-page"></div>
   <div id="trPrintPage2" class="tr-print-page"></div>
@@ -1201,6 +1230,7 @@
 <script src="rotation.js"></script>
 <script src="training-signin.js"></script>
 <script src="troubleshooting.js"></script>
+<script src="defective-component.js"></script>
 <script src="pulse-check.js"></script>
 <script src="end-of-shift.js"></script>
 </body>

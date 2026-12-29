@@ -261,9 +261,9 @@ fill it in), **↑ / ↓** to change the order and **✕** to take it off the ta
 **+ Add a form…** puts any other form back on (at the end). It starts with
 the Production and People forms: Unplanned Issue, Bulk Return, Component
 Transfer, Bulk Calculator, Rotation Schedule, Standard Work, Training
-Sign-in Sheet and Pulse Check Conversation; HOLD TAG and the Trouble
-Shooting Template can be added. The list and its order are kept on that
-computer.
+Sign-in Sheet and Pulse Check Conversation; HOLD TAG, the Trouble
+Shooting Template and the Defective Component Report can be added. The list
+and its order are kept on that computer.
 
 Fill the forms in during the shift as usual (on their own pages), then
 **Print All (N forms)** prints the filled-in ones as one print job, in the
@@ -274,7 +274,8 @@ bulk of a Bulk Return). Empty forms are skipped, and the message under the
 button says which were printed and which skipped. What a form fills in by
 itself doesn't count as filled in: a date put in when its box is clicked,
 the lead's name and initials (Standard Work, Component Transfer), PACKAGING
-(Training Sign-in Sheet) and a Time put in when clicked (Trouble Shooting).
+(Training Sign-in Sheet) and a Time put in when clicked (Trouble
+Shooting, Defective Component Report).
 With nothing filled in, Print All is greyed out, and Ctrl+P on this tab
 prints a page saying nothing was printed. Each print is in the Activity Log
 ("Printed the Print Tray", with the forms printed). Each account sees only
@@ -288,8 +289,8 @@ still there after a reload.
 **Forms** lists the paper forms and the Bulk Calculator as cards in three
 groups: **Production** (Unplanned Issue, Bulk Return, Component Transfer, Bulk
 Calculator, Rotation Schedule), **Quality & problems** (HOLD TAG, Trouble
-Shooting Template) and **People** (Standard Work, Training Sign-in Sheet,
-Pulse Check Conversation). Each card has an icon, the form's code and one line
+Shooting Template, Defective Component Report) and **People** (Standard Work,
+Training Sign-in Sheet, Pulse Check Conversation). Each card has an icon, the form's code and one line
 on what it's for; an account only sees the forms it can open, and a group with
 none of them is left out. **Recent** above the groups lists the last four
 forms opened on that computer.
@@ -455,6 +456,25 @@ printed, so nothing runs past the box. Each form's own layout details follow.
   centred in its box. **Print Trouble
   Shooting** prints it, and the Activity Log records the line, equipment
   and problem.
+- **Defective Component Report** — the Defective Component Report Sheet
+  (PE003A), filled in and taped to the samples when defective components are
+  found during packaging. There's no file of the original, only a photo of
+  the printed page, so it's redrawn with its wording and order of boxes and
+  spread out to fill one Letter landscape page (the paper form left wide
+  empty margins): the logo is in the title row, 7. Defect Description has
+  room for four lines, and the space to attach the manufacturer case labels
+  is the full width of the page. The blanks have lines to write on, and the
+  paper's "AM" is "AM / PM" to circle one. Print it blank to fill in by hand,
+  or type in the blanks first: Name, Date and Time; Shift, Line # (suggests
+  the lines in Stored Data's line rates), W.O. #, Component Name, the total
+  defective pieces and the minutes of down time; the defect; and the
+  Packaging Coordinator's Name, Date and Time and the Problem Report #. An
+  empty Date starts with today and an empty Time with the time now (AM or PM
+  circled too); click AM or PM to circle it (again to clear), or type it with
+  the time ("3:20 pm"). Entries shrink to fit their blank; the description
+  wraps. **Fill from Yield Sheet** puts in the W.O. #. **Print Defective
+  Component** (or printing while this form is open) prints it, and the
+  Activity Log records the line, W.O. #, component, pieces and minutes.
 - **Pulse Check Conversation** — "Prepare for Your Pulse Check
   Conversation", the prep sheet for a pulse check with a manager. There's no
   file of the original, only a photo of the printed page, so it's redrawn
@@ -1040,9 +1060,11 @@ remove someone's access, delete (or disable) their user.
 - `component-transfer.js` — the Forms tab's Component Transfer Notice.
 - `training-signin.js` — the Forms tab's Training Sign-in Sheet.
 - `troubleshooting.js` — the Forms tab's Trouble Shooting Template.
+- `defective-component.js` — the Forms tab's Defective Component Report Sheet.
 - `pulse-check.js` — the Forms tab's Pulse Check Conversation prep sheet.
 - `rotation.js` — the Forms tab's Rotation Schedule, with Auto rotation.
-- `assets/pharmavite-logo-qs106a.png` — logo taken from the Bulk Return form.
+- `assets/pharmavite-logo-qs106a.png` — logo taken from the Bulk Return form (also on the
+  Defective Component Report).
 - `assets/pharmavite-logo-pk007b.jpg` — logo taken from the Unplanned Issue form.
 - `assets/pharmavite-logo-qa263c.png` — logo taken from the Hold Tag.
 - `assets/pharmavite-logo-qs016a.png` — logo taken from the Training Sign-in Sheet.
