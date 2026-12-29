@@ -6,8 +6,9 @@
 // empty): the logo sits in the title row and the space for the case labels
 // takes what's left. In pt from the top-left of the page. On screen the
 // blanks are fillable; printing gives the form with the entries written in,
-// or the blank form. Entries are bold and centred in their blank, and long
-// ones shrink to fit, the same on screen and printed.
+// or the blank form. Entries are bold and centred in their blank (the
+// description starts at the left), and long ones shrink to fit, the same on
+// screen and printed.
 // Uses el, escapeHtml, showMsg, todayISO, formatDateMMDDYY, onViewShown,
 // formHasEntries, keepFormDraft and StoredData from app.js.
 const DefectiveComponent = (() => {
@@ -36,7 +37,8 @@ const DefectiveComponent = (() => {
   const LABELS_TEXT = [];
   // Fill-in areas: id -> { x0, x1, base, label, kind }. A "line" entry (or
   // "num", a number) is centred on its blank's underline; "multi" fills a box
-  // (top, bottom) with wrapped lines, centred across and top to bottom.
+  // (top, bottom) with wrapped lines from the left, the first on the
+  // label's baseline.
   const FIELDS = {};
   // A label and the blank after it, up to x1; `after` is printed behind it.
   function blank(id, text, x, base, x1, aria, { after = "", kind = "line", start = 0 } = {}) {
@@ -88,7 +90,9 @@ const DefectiveComponent = (() => {
     return width > room(id) ? Math.max(MIN_SIZE, Math.floor((VALUE * room(id) / width) * 4) / 4) : VALUE;
   }
   // The description: its lines, shrinking until they fit the box.
+  // Its first line starts DESC_PAD down the box.
   const LEADING = 1.17;
+  const DESC_PAD = 2.7;
   function wrapLines(id, s) {
     const { top, bottom } = FIELDS[id];
     for (let size = VALUE; ; size -= 0.5) {
@@ -101,7 +105,7 @@ const DefectiveComponent = (() => {
         }
         lines.push(line);
       }
-      const fits = lines.length * size * LEADING <= bottom - top - 2 && lines.every(l => widthPt(l, size) <= room(id));
+      const fits = lines.length * size * LEADING <= bottom - top - DESC_PAD && lines.every(l => widthPt(l, size) <= room(id));
       if (fits || size <= MIN_SIZE) return { size, lines };
     }
   }
@@ -156,17 +160,16 @@ const DefectiveComponent = (() => {
 
   // The entries, written onto the form (printout only; on screen they're inputs).
   function valuesSvg() {
-    return Object.entries(FIELDS).map(([id, { x0, x1, base, kind, top, bottom }]) => {
+    return Object.entries(FIELDS).map(([id, { x0, x1, base, kind, top }]) => {
       const s = String(state.values[id] ?? "").trim();
       if (!s) return "";
-      const centred = (l, y, size) => text(l, fmt((x0 + x1) / 2), fmt(y), size,
-        ` text-anchor="middle"${widthPt(l, size) > room(id) ? ` textLength="${fmt(room(id))}" lengthAdjust="spacingAndGlyphs"` : ""}`);
+      const squeeze = (l, size) => (widthPt(l, size) > room(id) ? ` textLength="${fmt(room(id))}" lengthAdjust="spacingAndGlyphs"` : "");
       if (kind === "multi") {
         const { size, lines } = wrapLines(id, s);
-        const first = (top + bottom) / 2 - (lines.length * size * LEADING) / 2;
-        return lines.map((l, i) => (l ? centred(l, first + size * (LEADING * (i + 0.5) + 0.36), size) : "")).join("");
+        return lines.map((l, i) => (l ? text(l, x0 + PAD, fmt(top + DESC_PAD + size * (LEADING * (i + 0.5) + 0.36)), size, squeeze(l, size)) : "")).join("");
       }
-      return centred(s, base, fitSize(id, s));
+      const size = fitSize(id, s);
+      return text(s, fmt((x0 + x1) / 2), base, size, ` text-anchor="middle"${squeeze(s, size)}`);
     }).join("");
   }
 
@@ -195,14 +198,7 @@ const DefectiveComponent = (() => {
     sheet.querySelectorAll(".dc-input").forEach(input => {
       const id = input.dataset.field;
       const s = input.value.trim();
-      if (FIELDS[id].kind !== "multi") {
-        input.style.fontSize = `${fitSize(id, s)}pt`;
-        return;
-      }
-      // Centred like the printout: the lines' block in the middle of the box.
-      const { size, lines } = s ? wrapLines(id, s) : { size: VALUE, lines: [""] };
-      input.style.fontSize = `${size}pt`;
-      input.style.paddingTop = `${fmt(Math.max(0, (FIELDS[id].bottom - FIELDS[id].top - lines.length * size * LEADING) / 2))}pt`;
+      input.style.fontSize = `${FIELDS[id].kind === "multi" ? (s ? wrapLines(id, s).size : VALUE) : fitSize(id, s)}pt`;
     });
   }
 
